@@ -1,0 +1,120 @@
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+let appData = { tournaments: [], settings: {} };
+let chosenTournament = null;
+
+const money = n => `NPR ${Number(n || 0).toLocaleString("en-IN")}`;
+const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const statusLabel = s => ({ open:"REGISTRATION OPEN",closed:"REGISTRATION CLOSED",completed:"COMPLETED",draft:"DRAFT" }[s] || s);
+
+async function api(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+function videoId(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtu.be")) return u.pathname.slice(1);
+    if (u.hostname.includes("youtube.com")) return u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop();
+  } catch {}
+  return "";
+}
+function renderTournaments() {
+  const grid = $("#tournamentGrid");
+  if (!appData.tournaments.length) {
+    grid.innerHTML = '<div class="loading-card">No public tournaments yet. Check back soon.</div>';
+    return;
+  }
+  grid.innerHTML = appData.tournaments.map(t => `
+    <article class="tournament-card" data-game="${safe(t.game)}">
+      <div class="game-label">${safe(t.game.toUpperCase())} / V6-${String(t.id).padStart(3,"0")}</div>
+      <h3>${safe(t.title)}</h3><p>${safe(t.description || "Tournament details will be announced soon.")}</p>
+      <div class="tournament-meta"><span>ENTRY <b>${money(t.fee)}</b></span><span>TEAMS <b>${t.registration_count}${t.max_teams ? ` / ${t.max_teams}` : ""}</b></span></div>
+      <div class="card-bottom"><span class="status-pill ${t.status !== "open" ? "closed" : ""}">${statusLabel(t.status)}</span>
+      ${t.status === "open" ? `<button class="card-register" data-register="${t.id}">REGISTER ↗</button>` : `<span class="muted" style="font-size:9px">NOT OPEN</span>`}</div>
+    </article>`).join("");
+  $$("[data-register]").forEach(btn => btn.addEventListener("click", () => openRegistration(Number(btn.dataset.register))));
+}
+function renderSocial() {
+  const s = appData.settings;
+  const links = [["INSTAGRAM",s.instagram_url],["TIKTOK",s.tiktok_url],["YOUTUBE",s.youtube_url]];
+  $("#socialLinks").innerHTML = links.map(([name,url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+  $("#gateLinks").innerHTML = links.map(([name,url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+}
+function renderVideos() {
+  const items = appData.tournaments.filter(t => t.youtube_url);
+  $("#videoGrid").innerHTML = items.length ? items.map(t => {
+    const id = videoId(t.youtube_url);
+    return id ? `<article class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}" title="${safe(t.title)} stream" loading="lazy" allowfullscreen></iframe><h3>${safe(t.title)}</h3></article>` : "";
+  }).join("") : '<div class="video-placeholder">No tournament broadcast has been published yet.</div>';
+}
+async function loadPublic() {
+  try {
+    appData = await api("/api/public");
+    $("#announcement").textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
+    renderTournaments(); renderSocial(); renderVideos();
+    $("#paymentQr").src = appData.settings.payment_qr || "/uploads/payment-qr.png";
+  } catch (error) {
+    $("#tournamentGrid").innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
+  }
+}
+function openRegistration(id) {
+  chosenTournament = appData.tournaments.find(t => t.id === id);
+  if (!chosenTournament) return;
+  $("#selectedTournament").textContent = `${chosenTournament.title}  /  ${chosenTournament.game}`;
+  $("#tournamentId").value = id;
+  $("#feeAmount").textContent = money(chosenTournament.fee);
+  $("#paymentQr").src = appData.settings.payment_qr || "/uploads/payment-qr.png";
+  $("#socialConfirm").checked = false;
+  $("#teamFields").disabled = true;
+  $("#registrationForm").reset();
+  $("#tournamentId").value = id;
+  $("#formMessage").textContent = "";
+  $("#registerDialog").showModal();
+}
+$("#socialConfirm").addEventListener("change", e => { $("#teamFields").disabled = !e.target.checked; });
+$("#playerFields").innerHTML = Array.from({length:5},(_,i)=>`<label class="player-field"><span>${String(i+1).padStart(2,"0")}</span><input name="player${i+1}" required maxlength="70" placeholder="Player ${i+1} name"></label>`).join("");
+
+$("#registrationForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const message = $("#formMessage");
+  message.textContent = "Submitting registration...";
+  message.className = "form-message";
+  const data = new FormData(form);
+  data.set("socialConfirmed", $("#socialConfirm").checked ? "true" : "false");
+  data.set("players", JSON.stringify([1,2,3,4,5].map(i => data.get(`player${i}`))));
+  try {
+    const result = await api("/api/register", { method:"POST", body:data });
+    $("#registerDialog").close();
+    $("#successCode").textContent = result.registrationCode;
+    $("#successDialog").showModal();
+    form.reset(); $("#teamFields").disabled = true;
+    await loadPublic();
+  } catch (error) {
+    message.textContent = error.message;
+  }
+});
+$("#copyCode").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#successCode").textContent); $("#copyCode").textContent = "COPIED ✓"; }
+  catch { $("#copyCode").textContent = "SELECT THE CODE ABOVE"; }
+});
+$$("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+$$("[data-close-success]").forEach(b => b.addEventListener("click", () => $("#successDialog").close()));
+$("#statusButton").addEventListener("click", () => { $("#statusResult").innerHTML = ""; $("#statusDialog").showModal(); });
+$("#statusForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const result = $("#statusResult");
+  result.textContent = "Checking...";
+  try {
+    const d = await api(`/api/registration/${encodeURIComponent($("#statusCode").value.trim())}`);
+    result.innerHTML = `<div class="status-result"><div class="status-line"><span>TOURNAMENT</span><b>${safe(d.tournament)}</b></div><div class="status-line"><span>TEAM</span><b>${safe(d.team_name)}</b></div><div class="status-line"><span>GAME</span><b>${safe(d.game)}</b></div><div class="status-line"><span>PAYMENT</span><b class="status-value">${safe(d.payment_status)}</b></div>${d.admin_note ? `<p>${safe(d.admin_note)}</p>` : ""}</div>`;
+  } catch (error) { result.textContent = error.message; }
+});
+$("#menuButton").addEventListener("click", () => $("nav").classList.toggle("open"));
+$("#year").textContent = new Date().getFullYear();
+const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold:.08 });
+$$(".reveal").forEach(el => observer.observe(el));
+loadPublic();

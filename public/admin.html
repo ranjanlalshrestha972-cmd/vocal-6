@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090d">
+
+  <title>Vocal 6 Tournament | Admin Panel</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/admin.js" defer></script>
+</head>
+
+<body class="admin-body">
+
+  <header class="topbar admin-topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark">V6</span>
+      <span>
+        TOURNAMENT
+        <small>ADMIN PANEL</small>
+      </span>
+    </a>
+
+    <div class="admin-top-actions">
+      <a href="/">← VIEW WEBSITE</a>
+      <button id="logoutButton" class="btn btn-quiet small-btn" hidden>
+        LOG OUT
+      </button>
+    </div>
+  </header>
+
+  <main class="admin-wrap">
+
+    <!-- Admin Login -->
+    <section id="loginPanel" class="login-panel">
+
+      <div class="eyebrow">ADMIN ACCESS / VOCAL 6</div>
+
+      <h1>WELCOME <span>BACK.</span></h1>
+
+      <p class="muted">
+        Log in to manage registrations, check payments and keep tournaments running.
+      </p>
+
+      <form id="loginForm">
+
+        <div class="field">
+          <label>USERNAME</label>
+          <input
+            name="username"
+            required
+            autocomplete="username"
+            placeholder="Enter your username"
+          >
+        </div>
+
+        <div class="field">
+          <label>PASSWORD</label>
+          <input
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password"
+          >
+        </div>
+
+        <button class="btn btn-primary">
+          LOG IN TO ADMIN PANEL ↗
+        </button>
+
+        <div id="loginMessage" class="form-message"></div>
+
+      </form>
+    </section>
+
+
+    <!-- Admin Dashboard -->
+    <section id="dashboard" hidden>
+
+      <div class="admin-heading">
+
+        <div>
+          <div class="eyebrow">VOCAL 6 / ADMINISTRATION</div>
+          <h1>ADMIN <span>DASHBOARD.</span></h1>
+        </div>
+
+        <span class="live-indicator">ALL SYSTEMS READY</span>
+
+      </div>
+
+
+      <!-- Overview Statistics -->
+      <div class="stats-grid" id="statsGrid"></div>
+
+
+      <!-- Dashboard Navigation -->
+      <div class="admin-tabs">
+
+        <button class="active" data-tab="registrations">
+          REGISTRATIONS
+        </button>
+
+        <button data-tab="tournaments">
+          TOURNAMENTS
+        </button>
+
+        <button data-tab="settings">
+          WEBSITE SETTINGS
+        </button>
+
+      </div>
+
+
+      <!-- Team Registrations -->
+      <section class="admin-tab-panel" id="tab-registrations">
+
+        <div class="panel-title">
+
+          <div>
+            <div class="eyebrow">TEAM ENTRIES</div>
+            <h2>REGISTERED <span>TEAMS</span></h2>
+          </div>
+
+          <input
+            id="teamSearch"
+            class="search-input"
+            placeholder="Find a team or manager..."
+          >
+
+        </div>
+
+        <div id="registrationList" class="admin-list"></div>
+
+      </section>
+
+
+      <!-- Tournament Management -->
+      <section class="admin-tab-panel" id="tab-tournaments" hidden>
+
+        <div class="panel-title">
+
+          <div>
+            <div class="eyebrow">TOURNAMENT CONTROL</div>
+            <h2>MANAGE <span>EVENTS</span></h2>
+          </div>
+
+        </div>
+
+
+        <!-- Create Tournament -->
+        <form id="tournamentForm" class="admin-form-grid">
+
+          <div class="field">
+            <label>TOURNAMENT NAME *</label>
+            <input
+              name="title"
+              required
+              maxlength="100"
+              placeholder="Enter tournament name"
+            >
+          </div>
+
+          <div class="field">
+            <label>SELECT GAME *</label>
+
+            <select name="game">
+              <option>Free Fire</option>
+              <option>Mobile Legends</option>
+              <option>eFootball</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>TEAM ENTRY FEE (NPR) *</label>
+
+            <input
+              name="fee"
+              type="number"
+              min="0"
+              required
+              value="300"
+            >
+          </div>
+
+          <div class="field">
+            <label>TEAM LIMIT (0 = NO LIMIT)</label>
+
+            <input
+              name="maxTeams"
+              type="number"
+              min="0"
+              value="32"
+            >
+          </div>
+
+          <div class="field">
+            <label>TOURNAMENT DATE</label>
+            <input name="startDate" type="date">
+          </div>
+
+          <div class="field">
+            <label>REGISTRATION STATUS</label>
+
+            <select name="status">
+              <option value="draft">Draft / Not Published</option>
+              <option value="open">Open for Registration</option>
+              <option value="closed">Registration Closed</option>
+            </select>
+          </div>
+
+          <div class="field full-field">
+            <label>TOURNAMENT DETAILS</label>
+
+            <textarea
+              name="description"
+              rows="3"
+              maxlength="600"
+              placeholder="Add rules, match details or other information..."
+            ></textarea>
+          </div>
+
+          <button class="btn btn-primary">
+            ADD TOURNAMENT ↗
+          </button>
+
+          <div id="tournamentMessage" class="form-message"></div>
+
+        </form>
+
+        <div id="tournamentList" class="admin-list"></div>
+
+      </section>
+
+
+      <!-- Website Settings -->
+      <section class="admin-tab-panel" id="tab-settings" hidden>
+
+        <div class="panel-title">
+
+          <div>
+            <div class="eyebrow">PUBLIC WEBSITE</div>
+            <h2>WEBSITE <span>SETTINGS</span></h2>
+          </div>
+
+        </div>
+
+
+        <form id="settingsForm" class="admin-form-grid">
+
+          <div class="field">
+            <label>INSTAGRAM LINK</label>
+            <input name="instagram_url" type="url" placeholder="https://instagram.com/...">
+          </div>
+
+          <div class="field">
+            <label>TIKTOK LINK</label>
+            <input name="tiktok_url" type="url" placeholder="https://tiktok.com/@...">
+          </div>
+
+          <div class="field">
+            <label>YOUTUBE CHANNEL</label>
+            <input name="youtube_url" type="url" placeholder="https://youtube.com/@...">
+          </div>
+
+          <div class="field">
+            <label>PAYMENT QR IMAGE</label>
+            <input
+              name="payment_qr"
+              placeholder="/uploads/payment-qr.png"
+            >
+          </div>
+
+          <div class="field full-field">
+            <label>HOMEPAGE MESSAGE</label>
+
+            <textarea
+              name="announcement"
+              rows="2"
+              maxlength="300"
+              placeholder="Write an update for players visiting the website..."
+            ></textarea>
+          </div>
+
+          <button class="btn btn-primary">
+            SAVE CHANGES ↗
+          </button>
+
+          <div id="settingsMessage" class="form-message"></div>
+
+        </form>
+
+        <p class="muted settings-help">
+          To update your payment QR, upload the image to
+          <code>public/uploads/</code> and enter its public path above.
+          For example: <code>/uploads/payment-qr.png</code>
+        </p>
+
+      </section>
+
+    </section>
+
+  </main>
+
+
+  <div id="toast" class="toast" role="status"></div>
+
+</body>
+</html>

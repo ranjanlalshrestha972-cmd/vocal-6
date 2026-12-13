@@ -1,0 +1,28 @@
+{
+  "name": "vocal-6-tournament",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vocal 6 Tournament registration and management app",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^11.10.0",
+    "connect-sqlite3": "^0.9.15",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true,
+    "sqlite3@5.1.7": true
+  }
+}

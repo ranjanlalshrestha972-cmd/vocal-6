@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080711">
+  <meta name="description" content="Vocal 6 Tournament — local esports tournaments, team registration and match updates.">
+  <title>Vocal 6 Tournament | V6</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+
+<body class="v6-home">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Vocal 6 Tournament home">
+      <span class="brand-mark">V6</span>
+      <span>VOCAL 6<small>TOURNAMENT SERIES</small></span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a class="active" href="#home">Home</a>
+      <a href="#tournaments">Tournaments</a>
+      <a href="#players">Leaderboard</a>
+      <a href="#watch">Watch</a>
+      <a href="#community">About us</a>
+      <a href="#community">Contact</a>
+      <a class="nav-admin" href="/control-room">Admin ↗</a>
+    </nav>
+    <button class="menu-button" id="menuButton" aria-label="Open menu">☰</button>
+  </header>
+
+  <main>
+    <section class="v6-hero" id="home">
+      <div class="hero-bg-lines"></div>
+
+      <div class="hero-copy">
+        <div class="eyebrow"><i></i> THE HOME OF LOCAL ESPORTS</div>
+        <h1>READY<br>TO PLAY?<br><span>LET'S GO V6.</span></h1>
+        <p class="hero-tagline">PICK YOUR GAME. BUILD YOUR TEAM. TAKE YOUR SHOT.</p>
+
+        <div class="hero-games">
+          <span>FREE FIRE</span><b>×</b>
+          <span>MOBILE LEGENDS</span><b>×</b>
+          <span>eFOOTBALL</span>
+        </div>
+
+        <p class="hero-announcement" id="announcement">New tournaments and match updates will appear here.</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#tournaments">Find a tournament <b>↗</b></a>
+          <a class="btn btn-quiet" href="#watch">▶ &nbsp; Watch matches</a>
+        </div>
+      </div>
+
+      <div class="hero-players" aria-label="Featured esports player artwork">
+        <div class="hero-player hero-player-one">
+          <img src="/assets/players/player-1.webp" alt="Fictional esports player portrait">
+          <span>FREE FIRE</span>
+        </div>
+        <div class="hero-player hero-player-two">
+          <img src="/assets/players/player-2.webp" alt="Fictional esports player portrait">
+          <span>MOBILE LEGENDS</span>
+        </div>
+        <div class="hero-player hero-player-three">
+          <img src="/assets/players/player-3.webp" alt="Fictional esports player portrait">
+          <span>eFOOTBALL</span>
+        </div>
+      </div>
+
+      <aside class="follow-panel">
+        <h3>✦ &nbsp; FOLLOW V6</h3>
+        <div id="socialLinks"><span>Loading social links...</span></div>
+        <p>TOURNAMENT NEWS<br>MATCH UPDATES<br>ALL IN ONE PLACE</p>
+      </aside>
+      <div class="hero-side-note">GOOD GAMES<br><b>GOOD PEOPLE</b></div>
+    </section>
+
+    <section class="v6-stats" aria-label="Tournament information">
+      <div><b class="stat-icon">♛</b><span>PRIZE POOL<strong>Details coming soon</strong></span></div>
+      <div><b class="stat-icon">♟</b><span>TEAM SIZE<strong>5 players</strong></span></div>
+      <div><b class="stat-icon">ϟ</b><span>GAMES<strong>BR • 5v5 • 1v1</strong></span></div>
+      <div><b class="stat-icon">▦</b><span>NEXT EVENT<strong>To be announced</strong></span></div>
+      <div><b class="stat-icon">♛</b><span>YOUR GOAL<strong>Play for the title</strong></span></div>
+    </section>
+
+    <section class="arena-grid wrap">
+      <article class="arena-panel live-panel" id="watch">
+        <div class="panel-heading"><span class="live-dot"></span> WATCH AREA <small>V6 BROADCASTS</small></div>
+        <div id="videoGrid" class="video-grid">
+          <div class="video-placeholder">There isn't a live broadcast right now. Check back when the next match is announced.</div>
+        </div>
+        <a class="panel-link" href="#community">FOLLOW V6 UPDATES ↗</a>
+      </article>
+
+      <section class="arena-panel top-players" id="players">
+        <div class="panel-heading">♛ &nbsp; PLAYER BOARD <a href="#tournaments">TOURNAMENTS ↗</a></div>
+        <div class="player-mini-grid">
+          <article class="player-mini">
+            <img src="/assets/players/player-1.webp" alt="Fictional player Nexus">
+            <b>01</b><strong>NEXUS</strong><small>12.5K POINTS</small>
+          </article>
+          <article class="player-mini">
+            <img src="/assets/players/player-2.webp" alt="Fictional player Legend7">
+            <b>02</b><strong>LEGEND7</strong><small>11.8K POINTS</small>
+          </article>
+          <article class="player-mini">
+            <img src="/assets/players/player-3.webp" alt="Fictional player RajeshFF">
+            <b>03</b><strong>RAJESHFF</strong><small>10.7K POINTS</small>
+          </article>
+        </div>
+        <p class="sample-note">Demo profiles for now. Official player rankings will be added here.</p>
+      </section>
+
+      <article class="arena-panel upcoming-panel">
+        <div class="panel-heading">♛ &nbsp; NEXT UP AT V6</div>
+        <div class="upcoming-content">
+          <div class="date-block"><strong>V6</strong><span>SEASON</span></div>
+          <div>
+            <h3>Vocal 6 Championship</h3>
+            <p>Free Fire • Mobile Legends • eFootball</p>
+            <span class="open-label">EVENT DETAILS COMING SOON</span>
+          </div>
+        </div>
+        <a class="btn btn-primary upcoming-cta" href="#tournaments">See tournaments <b>↗</b></a>
+      </article>
+    </section>
+
+    <section class="section wrap tournament-section" id="tournaments">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">01 / GET IN THE GAME</div>
+          <h2>FIND YOUR <span>TOURNAMENT</span></h2>
+        </div>
+        <p>Choose the game you play, get your team together<br>and sign up when registration opens.</p>
+      </div>
+      <div class="tournament-grid" id="tournamentGrid">
+        <div class="loading-card">Loading available tournaments...</div>
+      </div>
+    </section>
+
+    <section class="how-section" id="how">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">02 / HOW IT WORKS</div>
+            <h2>FOUR STEPS. <span>THEN YOU PLAY.</span></h2>
+          </div>
+          <p>Getting your team into a V6 tournament<br>is straightforward.</p>
+        </div>
+
+        <div class="steps">
+          <article class="step">
+            <b>01</b><h3>CHECK OUR SOCIALS</h3>
+            <p>Visit our official pages so you don't miss event news and updates.</p>
+          </article>
+          <article class="step">
+            <b>02</b><h3>ADD YOUR TEAM</h3>
+            <p>Enter your manager details and the names of all five players.</p>
+          </article>
+          <article class="step">
+            <b>03</b><h3>MAKE YOUR PAYMENT</h3>
+            <p>Use the payment QR and enter the transaction reference on the form.</p>
+          </article>
+          <article class="step">
+            <b>04</b><h3>CHECK YOUR ENTRY</h3>
+            <p>Keep your registration code. You can use it to check your status later.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="community-section" id="community">
+      <div class="wrap community-inner">
+        <div>
+          <div class="eyebrow">03 / KEEP IN TOUCH</div>
+          <h2>SEE YOU<br><span>IN THE NEXT MATCH.</span></h2>
+          <p>Follow Vocal 6 for new events, schedules, streams and results.</p>
+        </div>
+        <div class="community-social" id="communitySocialText">PLAY FAIR. BACK YOUR TEAM. ENJOY THE GAME.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <a class="brand" href="#home">
+      <span class="brand-mark">V6</span>
+      <span>VOCAL 6<small>TOURNAMENT SERIES</small></span>
+    </a>
+    <span>© <span id="year"></span> VOCAL 6 TOURNAMENT. ALL RIGHTS RESERVED.</span>
+    <a href="/control-room">ADMIN ↗</a>
+  </footer>
+
+  <dialog id="registerDialog" class="modal">
+    <div class="modal-head">
+      <div><div class="eyebrow">V6 TEAM ENTRY</div><h2>REGISTER YOUR <span>TEAM</span></h2></div>
+      <button class="icon-button" data-close aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-scroll">
+      <div class="selected-tournament" id="selectedTournament"></div>
+
+      <div class="social-gate">
+        <h3>BEFORE YOU SIGN UP</h3>
+        <p>Take a look at our official social pages, then tick the box to continue.</p>
+        <div class="social-gate-links" id="gateLinks"></div>
+        <label class="checkline">
+          <input type="checkbox" id="socialConfirm">
+          <span>I've visited the Vocal 6 social pages.</span>
+        </label>
+      </div>
+
+      <form id="registrationForm" enctype="multipart/form-data">
+        <input type="hidden" name="tournamentId" id="tournamentId">
+
+        <fieldset id="teamFields" disabled>
+          <div class="form-section-title"><span>01</span> TEAM DETAILS</div>
+
+          <div class="field">
+            <label for="teamName">TEAM NAME *</label>
+            <input id="teamName" name="teamName" maxlength="70" required placeholder="Your team name">
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="managerName">MANAGER NAME *</label>
+              <input id="managerName" name="managerName" required maxlength="70" placeholder="Full name">
+            </div>
+            <div class="field">
+              <label for="managerPhone">PHONE NUMBER *</label>
+              <input id="managerPhone" name="managerPhone" required maxlength="24" placeholder="+977 98XXXXXXXX">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="managerEmail">EMAIL (OPTIONAL)</label>
+            <input id="managerEmail" name="managerEmail" type="email" placeholder="you@example.com">
+          </div>
+
+          <div class="form-section-title"><span>02</span> YOUR FIVE PLAYERS</div>
+          <div class="player-grid" id="playerFields"></div>
+
+          <div class="form-section-title"><span>03</span> PAYMENT</div>
+          <div class="payment-box">
+            <div>
+              <h3>SCAN TO PAY</h3>
+              <p>Scan the QR code and keep your transaction reference handy.</p>
+              <div class="qr-frame">
+                <img id="paymentQr" src="Screenshot 2026-12-13 203948.png" alt="Vocal 6 payment QR code" onerror="this.style.display='none';document.getElementById('qrFallback').hidden=false">
+                <span id="qrFallback" hidden>PAYMENT QR<br>NOT UPLOADED</span>
+              </div>
+            </div>
+
+            <div class="payment-meta">
+              <span>ENTRY FEE</span>
+              <strong id="feeAmount">NPR 0</strong>
+              <label for="transactionRef">TRANSACTION REFERENCE *</label>
+              <input id="transactionRef" name="transactionRef" required maxlength="80" placeholder="Enter your transaction ID">
+              <label for="paymentScreenshot">PAYMENT SCREENSHOT (JPG / PNG / WEBP)</label>
+              <input id="paymentScreenshot" name="paymentScreenshot" type="file" accept="image/png,image/jpeg,image/webp">
+              <small>Optional. Maximum file size: 3 MB. Payments are checked by the V6 team.</small>
+            </div>
+          </div>
+
+          <label class="checkline payment-confirm">
+            <input type="checkbox" id="paymentConfirm" required>
+            <span>I've checked the details above and confirm they're correct.</span>
+          </label>
+
+          <button class="btn btn-primary submit-btn" type="submit">SEND REGISTRATION <b>↗</b></button>
+        </fieldset>
+
+        <div id="formMessage" class="form-message" role="status"></div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="successDialog" class="modal success-modal">
+    <button class="icon-button close-success" data-close-success>✕</button>
+    <div class="success-mark">✓</div>
+    <div class="eyebrow">ENTRY RECEIVED</div>
+    <h2>THANKS FOR <span>SIGNING UP.</span></h2>
+    <p>Your registration code:</p>
+    <strong class="registration-code" id="successCode"></strong>
+    <p class="muted">Keep this code safe. You'll need it to check your registration status.</p>
+    <button class="btn btn-primary" id="copyCode">COPY REGISTRATION CODE</button>
+    <button class="text-button" data-close-success>Back to the website</button>
+  </dialog>
+
+  <dialog id="statusDialog" class="modal status-modal">
+    <div class="modal-head">
+      <div><div class="eyebrow">V6 REGISTRATION</div><h2>CHECK YOUR <span>STATUS</span></h2></div>
+      <button class="icon-button" data-close aria-label="Close">✕</button>
+    </div>
+    <form id="statusForm">
+      <div class="field">
+        <label for="statusCode">REGISTRATION CODE</label>
+        <input id="statusCode" required placeholder="V6-XXXXXXXX">
+      </div>
+      <button class="btn btn-primary">CHECK STATUS</button>
+    </form>
+    <div id="statusResult"></div>
+  </dialog>
+
+  <button class="status-fab" id="statusButton">CHECK MY REGISTRATION ↗</button>
+</body>
+</html>
