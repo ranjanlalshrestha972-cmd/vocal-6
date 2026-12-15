@@ -1,7 +1,7 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    const menuToggle = document.getElementById("menuToggle");
+    const menuToggle = document.getElementById("menuButton") || document.getElementById("menuToggle");
     const mainNav = document.getElementById("mainNav");
     const toTop = document.getElementById("toTop");
     const year = document.getElementById("year");
