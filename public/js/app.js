@@ -2,10 +2,28 @@ const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 let appData = { tournaments: [], settings: {} };
 let chosenTournament = null;
+const DEFAULT_PAYMENT_QR = "/Screenshot%202026-12-13%20203948.png";
 
 const money = n => `NPR ${Number(n || 0).toLocaleString("en-IN")}`;
 const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const statusLabel = s => ({ open:"REGISTRATION OPEN",closed:"REGISTRATION CLOSED",completed:"COMPLETED",draft:"DRAFT" }[s] || s);
+
+function setPaymentQr(src) {
+  const image = $("#paymentQr");
+  const fallback = $("#qrFallback");
+  image.style.display = "";
+  fallback.hidden = true;
+  image.src = src || DEFAULT_PAYMENT_QR;
+}
+
+$("#paymentQr").addEventListener("load", () => {
+  $("#paymentQr").style.display = "";
+  $("#qrFallback").hidden = true;
+});
+$("#paymentQr").addEventListener("error", () => {
+  $("#paymentQr").style.display = "none";
+  $("#qrFallback").hidden = false;
+});
 
 async function api(url, options = {}) {
   const response = await fetch(url, options);
@@ -55,7 +73,7 @@ async function loadPublic() {
     appData = await api("/api/public");
     $("#announcement").textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
     renderTournaments(); renderSocial(); renderVideos();
-    $("#paymentQr").src = appData.settings.payment_qr || "/uploads/payment-qr.png";
+    setPaymentQr(appData.settings.payment_qr);
   } catch (error) {
     $("#tournamentGrid").innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
   }
@@ -66,7 +84,7 @@ function openRegistration(id) {
   $("#selectedTournament").textContent = `${chosenTournament.title}  /  ${chosenTournament.game}`;
   $("#tournamentId").value = id;
   $("#feeAmount").textContent = money(chosenTournament.fee);
-  $("#paymentQr").src = appData.settings.payment_qr || "/uploads/payment-qr.png";
+  setPaymentQr(appData.settings.payment_qr);
   $("#socialConfirm").checked = false;
   $("#teamFields").disabled = true;
   $("#registrationForm").reset();

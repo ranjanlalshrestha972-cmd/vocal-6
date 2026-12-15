@@ -71,7 +71,7 @@ const settingsDefaults = {
   instagram_url: "https://www.instagram.com/",
   tiktok_url: "https://www.tiktok.com/",
   youtube_url: "https://www.youtube.com/",
-  payment_qr: process.env.PAYMENT_QR || "/uploads/payment-qr.png",
+  payment_qr: process.env.PAYMENT_QR || "/Screenshot%202026-12-13%20203948.png",
   announcement: "Welcome to Vocal 6 Tournament. Choose your game and register your squad."
 };
 for (const [key, value] of Object.entries(settingsDefaults)) {
