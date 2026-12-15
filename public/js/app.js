@@ -93,7 +93,18 @@ function openRegistration(id) {
   $("#registerDialog").showModal();
 }
 $("#socialConfirm").addEventListener("change", e => { $("#teamFields").disabled = !e.target.checked; });
-$("#playerFields").innerHTML = Array.from({length:5},(_,i)=>`<label class="player-field"><span>${String(i+1).padStart(2,"0")}</span><input name="player${i+1}" required maxlength="70" placeholder="Player ${i+1} name"></label>`).join("");
+$("#playerFields").innerHTML = Array.from({length:5},(_,i)=>`
+  <div class="player-card">
+    <div class="player-card-head">
+      <span>${String(i+1).padStart(2,"0")}</span>
+      <strong>PLAYER ${i+1}</strong>
+    </div>
+    <div class="player-card-fields">
+      <label class="player-sub-field"><span>NAME *</span><input name="player${i+1}Name" required maxlength="70" placeholder="Full name"></label>
+      <label class="player-sub-field"><span>IGN *</span><input name="player${i+1}Ign" required maxlength="70" placeholder="In-game name"></label>
+      <label class="player-sub-field"><span>UID *</span><input name="player${i+1}Uid" required maxlength="70" placeholder="In-game UID"></label>
+    </div>
+  </div>`).join("");
 
 $("#registrationForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -103,7 +114,11 @@ $("#registrationForm").addEventListener("submit", async e => {
   message.className = "form-message";
   const data = new FormData(form);
   data.set("socialConfirmed", $("#socialConfirm").checked ? "true" : "false");
-  data.set("players", JSON.stringify([1,2,3,4,5].map(i => data.get(`player${i}`))));
+  data.set("players", JSON.stringify([1,2,3,4,5].map(i => ({
+    name: data.get(`player${i}Name`),
+    ign: data.get(`player${i}Ign`),
+    uid: data.get(`player${i}Uid`)
+  }))));
   try {
     const result = await api("/api/register", { method:"POST", body:data });
     $("#registerDialog").close();

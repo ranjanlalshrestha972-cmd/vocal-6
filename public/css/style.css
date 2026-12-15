@@ -653,15 +653,21 @@ h1,h2,h3,p {
 .player-grid {
     display:grid;
     grid-template-columns:1fr 1fr;
-    gap:0 14px
+    gap:14px
 }
-.player-field {
+.player-card {
+    background:#141923;
+    border:1px solid #303746;
+    padding:14px;
+    border-radius:2px
+}
+.player-card-head {
     display:flex;
     align-items:center;
     gap:10px;
     margin-bottom:12px
 }
-.player-field span {
+.player-card-head span {
     width:25px;
     height:25px;
     flex:0 0 25px;
@@ -671,13 +677,40 @@ h1,h2,h3,p {
     color:#ff7881;
     font:800 14px var(--display)
 }
-.player-field input {
+.player-card-head strong {
+    font:800 15px var(--display);
+    letter-spacing:1px;
+    color:white
+}
+.player-card-fields {
+    display:flex;
+    flex-direction:column;
+    gap:10px
+}
+.player-sub-field {
+    display:flex;
+    flex-direction:column;
+    gap:5px
+}
+.player-sub-field span {
+    font-size:9px;
+    letter-spacing:1.3px;
+    color:#aeb5c2;
+    font-weight:900
+}
+.player-sub-field input {
     min-width:0;
-    flex:1;
+    width:100%;
     background:#090c12;
     border:1px solid #303746;
-    padding:10px;
-    color:white
+    padding:10px 12px;
+    color:white;
+    outline:none;
+    border-radius:2px;
+    font-size:12px
+}
+.player-sub-field input:focus {
+    border-color:#e74456
 }
 .payment-box {
     display:grid;

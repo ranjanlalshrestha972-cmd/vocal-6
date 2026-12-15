@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
-    "better-sqlite3": "^11.10.0",
+    "better-sqlite3": "^12.11.1",
     "connect-sqlite3": "^0.9.15",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
@@ -22,7 +22,7 @@
     "multer": "^2.0.2"
   },
   "allowScripts": {
-    "better-sqlite3@11.10.0": true,
+    "better-sqlite3@12.11.1": true,
     "sqlite3@5.1.7": true
   }
 }

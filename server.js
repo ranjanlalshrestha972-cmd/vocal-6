@@ -182,14 +182,27 @@ app.post("/api/register", upload.single("paymentScreenshot"), (req, res) => {
   const socialConfirmed = body.socialConfirmed === "on" || body.socialConfirmed === "true";
   let players;
   try { players = JSON.parse(body.players || "[]"); } catch { players = []; }
-  players = Array.isArray(players) ? players.slice(0, 5).map(p => clean(p, 70)) : [];
+  players = Array.isArray(players)
+    ? players.slice(0, 5).map(p => {
+        if (p && typeof p === "object") {
+          return {
+            name: clean(p.name, 70),
+            ign: clean(p.ign, 70),
+            uid: clean(p.uid, 70)
+          };
+        }
+        return { name: "", ign: "", uid: "" };
+      })
+    : [];
 
   if (!teamName || !managerName || !phone || !transactionRef) {
     return res.status(400).json({ error: "Please complete the required team, manager and payment fields." });
   }
   if (!/^[0-9+()\-\s]{7,24}$/.test(phone)) return res.status(400).json({ error: "Enter a valid contact number." });
   if (!socialConfirmed) return res.status(400).json({ error: "Please confirm that you visited the social links." });
-  if (players.length !== 5 || players.some(p => !p)) return res.status(400).json({ error: "Enter all five player names." });
+  if (players.length !== 5 || players.some(p => !p.name || !p.ign || !p.uid)) {
+    return res.status(400).json({ error: "Enter Name, IGN, and UID for all five players." });
+  }
   if (tournament.max_teams > 0 && publicTournament(tournament).registration_count >= tournament.max_teams) {
     return res.status(400).json({ error: "This tournament has reached its team limit." });
   }
