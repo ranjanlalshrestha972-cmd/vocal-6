@@ -111,6 +111,10 @@
           TOURNAMENTS
         </button>
 
+        <button data-tab="leaderboard">
+          LEADERBOARD
+        </button>
+
         <button data-tab="settings">
           WEBSITE SETTINGS
         </button>
@@ -128,11 +132,16 @@
             <h2>REGISTERED <span>TEAMS</span></h2>
           </div>
 
-          <input
-            id="teamSearch"
-            class="search-input"
-            placeholder="Find a team or manager..."
-          >
+          <div class="reg-toolbar">
+            <input
+              id="teamSearch"
+              class="search-input"
+              placeholder="Find a team or manager..."
+            >
+            <button id="clearRegistrationsBtn" type="button" class="mini-button reject">
+              DELETE ALL HISTORY
+            </button>
+          </div>
 
         </div>
 
@@ -235,6 +244,25 @@
         </form>
 
         <div id="tournamentList" class="admin-list"></div>
+
+      </section>
+
+
+      <!-- Leaderboard Photos (1st, 2nd, 3rd) -->
+      <section class="admin-tab-panel" id="tab-leaderboard" hidden>
+
+        <div class="panel-title">
+
+          <div>
+            <div class="eyebrow">TOP 3 PODIUM / DIRECT PHOTO UPLOAD</div>
+            <h2>LEADERBOARD <span>WINNERS</span></h2>
+          </div>
+
+        </div>
+
+        <div id="leaderboardMessage" class="form-message"></div>
+
+        <div id="leaderboardSlots" class="admin-leaderboard-grid"></div>
 
       </section>
 

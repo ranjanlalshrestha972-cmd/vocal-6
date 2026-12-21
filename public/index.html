@@ -171,36 +171,32 @@
 
             <section class="arena-panel top-players" id="players">
                 <div class="panel-heading">
-                    ♛ &nbsp; PLAYER BOARD
+                    ♛ &nbsp; LEADERBOARD
                     <a href="#tournaments">TOURNAMENTS ↗</a>
                 </div>
 
-                <div class="player-mini-grid">
-                    <article class="player-mini">
-                        <img src="/assets/players/player-1.webp" alt="Player profile artwork">
+                <div id="leaderboardGrid" class="player-mini-grid">
+                    <article class="player-mini player-mini-empty">
+                        <div class="player-mini-placeholder">NO PHOTO</div>
                         <b>01</b>
-                        <strong>NEXUS</strong>
-                        <small>12.5K POINTS</small>
+                        <strong>1ST PLACE</strong>
+                        <small>COMING SOON</small>
                     </article>
 
-                    <article class="player-mini">
-                        <img src="/assets/players/player-2.webp" alt="Player profile artwork">
+                    <article class="player-mini player-mini-empty">
+                        <div class="player-mini-placeholder">NO PHOTO</div>
                         <b>02</b>
-                        <strong>LEGEND7</strong>
-                        <small>11.8K POINTS</small>
+                        <strong>2ND PLACE</strong>
+                        <small>COMING SOON</small>
                     </article>
 
-                    <article class="player-mini">
-                        <img src="/assets/players/player-3.webp" alt="Player profile artwork">
+                    <article class="player-mini player-mini-empty">
+                        <div class="player-mini-placeholder">NO PHOTO</div>
                         <b>03</b>
-                        <strong>RAJESHFF</strong>
-                        <small>10.7K POINTS</small>
+                        <strong>3RD PLACE</strong>
+                        <small>COMING SOON</small>
                     </article>
                 </div>
-
-                <p class="sample-note">
-                    These are sample profiles. Official rankings will appear here once they're available.
-                </p>
             </section>
 
             <article class="arena-panel upcoming-panel">
@@ -486,6 +482,23 @@
         </form>
 
         <div id="statusResult"></div>
+    </dialog>
+
+    <!-- Leaderboard full photo view -->
+    <dialog id="leaderboardDialog" class="modal leaderboard-modal">
+        <div class="modal-head">
+            <div>
+                <div class="eyebrow">V6 LEADERBOARD</div>
+                <h2 id="leaderboardModalTitle">LEADERBOARD <span>PHOTO</span></h2>
+            </div>
+
+            <button class="icon-button" data-close aria-label="Close">✕</button>
+        </div>
+
+        <div class="leaderboard-modal-body">
+            <img id="leaderboardModalImg" alt="Leaderboard photo full view">
+            <p id="leaderboardModalCaption" class="muted" hidden></p>
+        </div>
     </dialog>
 
     <button class="status-fab" id="statusButton">

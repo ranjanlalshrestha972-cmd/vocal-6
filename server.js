@@ -18,8 +18,10 @@ const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === "production";
 const dataDir = path.join(__dirname, "data");
 const uploadDir = path.join(__dirname, "public", "uploads");
+const leaderboardUploadDir = path.join(uploadDir, "leaderboard");
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadDir, { recursive: true });
+fs.mkdirSync(leaderboardUploadDir, { recursive: true });
 
 const db = new Database(path.join(dataDir, "phantom.sqlite"));
 db.pragma("journal_mode = WAL");
@@ -65,7 +67,18 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
   );
+  CREATE TABLE IF NOT EXISTS leaderboard_slots (
+    rank INTEGER PRIMARY KEY CHECK(rank IN (1,2,3)),
+    name TEXT NOT NULL DEFAULT '',
+    points TEXT NOT NULL DEFAULT '',
+    image_path TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
 `);
+
+for (const rank of [1, 2, 3]) {
+  db.prepare("INSERT OR IGNORE INTO leaderboard_slots(rank,name,points,image_path) VALUES(?,'','','')").run(rank);
+}
 
 const settingsDefaults = {
   instagram_url: "https://www.instagram.com/",
@@ -123,24 +136,50 @@ app.use(session({
   }
 }));
 app.use(express.static(path.join(__dirname, "public")));
-app.get("/control-room", (_req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
+app.get("/control-room", (_req, res) => res.sendFile("admin.html", { root: path.join(__dirname, "public") }));
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const ext = file.mimetype === "image/png" ? ".png" :
-      file.mimetype === "image/webp" ? ".webp" : ".jpg";
-    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
+function makeImageUpload(destination, maxBytes) {
+  const imageStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, destination),
+    filename: (_req, file, cb) => {
+      const ext = file.mimetype === "image/png" ? ".png" :
+        file.mimetype === "image/webp" ? ".webp" : ".jpg";
+      cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
+    }
+  });
+  return multer({
+    storage: imageStorage,
+    limits: { fileSize: maxBytes },
+    fileFilter: (_req, file, cb) => {
+      const ok = ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype);
+      if (ok) return cb(null, true);
+      const err = new Error("Only JPG, PNG or WEBP images are allowed.");
+      err.status = 400;
+      cb(err, false);
+    }
+  });
+}
+const upload = makeImageUpload(uploadDir, 3 * 1024 * 1024);
+const uploadLeaderboard = makeImageUpload(leaderboardUploadDir, 5 * 1024 * 1024);
+
+function removeUploadedFile(publicPath, targetDir, requiredPrefix) {
+  if (!publicPath || !publicPath.startsWith(requiredPrefix)) return;
+  const relative = publicPath.slice(requiredPrefix.length);
+  if (!relative || path.basename(relative) !== relative) return;
+  const fullPath = path.resolve(targetDir, relative);
+  if (!fullPath.startsWith(path.resolve(targetDir) + path.sep)) return;
+  try {
+    fs.unlinkSync(fullPath);
+  } catch (error) {
+    if (error.code !== "ENOENT") console.error("Failed to remove uploaded file:", error);
   }
-});
-const upload = multer({
-  storage,
-  limits: { fileSize: 3 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const ok = ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype);
-    cb(ok ? null : new Error("Only JPG, PNG or WEBP images are allowed."), ok);
-  }
-});
+}
+function removeLeaderboardFile(imagePath) {
+  removeUploadedFile(imagePath, leaderboardUploadDir, "/uploads/leaderboard/");
+}
+function removePaymentScreenshot(imagePath) {
+  removeUploadedFile(imagePath, uploadDir, "/uploads/");
+}
 
 function requireAdmin(req, res, next) {
   if (!req.session.adminId) return res.status(401).json({ error: "Admin login required." });
@@ -165,7 +204,8 @@ function publicTournament(row) {
 
 app.get("/api/public", (_req, res) => {
   const tournaments = db.prepare("SELECT * FROM tournaments WHERE status!='draft' ORDER BY created_at DESC").all().map(publicTournament);
-  res.json({ tournaments, settings: getSettings() });
+  const leaderboard = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots ORDER BY rank ASC").all();
+  res.json({ tournaments, leaderboard, settings: getSettings() });
 });
 
 app.post("/api/register", upload.single("paymentScreenshot"), (req, res) => {
@@ -261,7 +301,8 @@ app.get("/api/admin/dashboard", requireAdmin, (_req, res) => {
   const registrations = db.prepare(`SELECT r.*,t.title AS tournament,t.game FROM registrations r
     JOIN tournaments t ON t.id=r.tournament_id ORDER BY r.id DESC`).all()
     .map(r => ({ ...r, players: JSON.parse(r.players_json) }));
-  res.json({ totals, tournaments, registrations, settings: getSettings() });
+  const leaderboard = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots ORDER BY rank ASC").all();
+  res.json({ totals, tournaments, registrations, leaderboard, settings: getSettings() });
 });
 
 app.post("/api/admin/tournaments", requireAdmin, (req, res) => {
@@ -293,6 +334,81 @@ app.patch("/api/admin/tournaments/:id", requireAdmin, (req, res) => {
   res.json({ message: "Tournament updated." });
 });
 
+app.delete("/api/admin/tournaments/:id", requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid tournament ID." });
+  }
+  const current = db.prepare("SELECT id FROM tournaments WHERE id=?").get(id);
+  if (!current) return res.status(404).json({ error: "Tournament not found." });
+  const screenshots = db.prepare("SELECT payment_screenshot FROM registrations WHERE tournament_id=? AND payment_screenshot!=''").all(id);
+  db.prepare("DELETE FROM tournaments WHERE id=?").run(id);
+  for (const row of screenshots) {
+    removePaymentScreenshot(row.payment_screenshot);
+  }
+  res.json({ message: "Tournament deleted." });
+});
+
+app.put("/api/admin/leaderboard/:rank", requireAdmin, uploadLeaderboard.single("photo"), (req, res) => {
+  const rank = Number(req.params.rank);
+  if (![1, 2, 3].includes(rank)) {
+    if (req.file) removeLeaderboardFile(`/uploads/leaderboard/${req.file.filename}`);
+    return res.status(400).json({ error: "Rank must be 1, 2, or 3." });
+  }
+  const current = db.prepare("SELECT * FROM leaderboard_slots WHERE rank=?").get(rank);
+  const name = req.body.name !== undefined ? clean(req.body.name, 60) : (current?.name || "");
+  const points = req.body.points !== undefined ? clean(req.body.points, 40) : (current?.points || "");
+  const newImagePath = req.file ? `/uploads/leaderboard/${req.file.filename}` : (current?.image_path || "");
+  try {
+    db.prepare(`INSERT INTO leaderboard_slots(rank,name,points,image_path,updated_at)
+      VALUES(?,?,?,?,CURRENT_TIMESTAMP)
+      ON CONFLICT(rank) DO UPDATE SET name=excluded.name, points=excluded.points, image_path=excluded.image_path, updated_at=CURRENT_TIMESTAMP`)
+      .run(rank, name, points, newImagePath);
+    if (req.file && current?.image_path && current.image_path !== newImagePath) {
+      removeLeaderboardFile(current.image_path);
+    }
+    const slot = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots WHERE rank=?").get(rank);
+    res.json({ message: `Rank #${rank} leaderboard updated.`, slot });
+  } catch (error) {
+    if (req.file) removeLeaderboardFile(newImagePath);
+    throw error;
+  }
+});
+
+app.delete("/api/admin/leaderboard/:rank", requireAdmin, (req, res) => {
+  const rank = Number(req.params.rank);
+  if (![1, 2, 3].includes(rank)) {
+    return res.status(400).json({ error: "Rank must be 1, 2, or 3." });
+  }
+  const current = db.prepare("SELECT * FROM leaderboard_slots WHERE rank=?").get(rank);
+  if (current?.image_path) {
+    removeLeaderboardFile(current.image_path);
+  }
+  db.prepare("UPDATE leaderboard_slots SET name='', points='', image_path='', updated_at=CURRENT_TIMESTAMP WHERE rank=?").run(rank);
+  res.json({ message: `Rank #${rank} cleared.` });
+});
+
+app.delete("/api/admin/registrations/:id", requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid registration ID." });
+  }
+  const row = db.prepare("SELECT id,payment_screenshot FROM registrations WHERE id=?").get(id);
+  if (!row) return res.status(404).json({ error: "Registration not found." });
+  db.prepare("DELETE FROM registrations WHERE id=?").run(id);
+  if (row.payment_screenshot) removePaymentScreenshot(row.payment_screenshot);
+  res.json({ message: "Registration deleted." });
+});
+
+app.delete("/api/admin/registrations", requireAdmin, (_req, res) => {
+  const rows = db.prepare("SELECT payment_screenshot FROM registrations").all();
+  const result = db.prepare("DELETE FROM registrations").run();
+  for (const row of rows) {
+    if (row.payment_screenshot) removePaymentScreenshot(row.payment_screenshot);
+  }
+  res.json({ message: `Deleted ${result.changes} registration record(s).`, deleted: result.changes });
+});
+
 app.patch("/api/admin/registrations/:id", requireAdmin, (req, res) => {
   const id = Number(req.params.id);
   const status = req.body.status;
@@ -318,8 +434,13 @@ app.patch("/api/admin/settings", requireAdmin, (req, res) => {
 
 app.use((err, _req, res, _next) => {
   console.error(err);
-  if (err instanceof multer.MulterError) return res.status(400).json({ error: err.code === "LIMIT_FILE_SIZE" ? "Image must be 3 MB or smaller." : err.message });
-  res.status(500).json({ error: err.message || "Something went wrong." });
+  if (err instanceof multer.MulterError) {
+    const message = err.code === "LIMIT_FILE_SIZE"
+      ? (err.field === "photo" ? "Leaderboard photo must be 5 MB or smaller." : "Image must be 3 MB or smaller.")
+      : err.message;
+    return res.status(400).json({ error: message });
+  }
+  res.status(err.status || 500).json({ error: err.message || "Something went wrong." });
 });
 
 app.listen(PORT, () => {

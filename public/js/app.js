@@ -1,6 +1,6 @@
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-let appData = { tournaments: [], settings: {} };
+let appData = { tournaments: [], leaderboard: [], settings: {} };
 let chosenTournament = null;
 const DEFAULT_PAYMENT_QR = "/Screenshot%202026-12-13%20203948.png";
 
@@ -68,11 +68,62 @@ function renderVideos() {
     return id ? `<article class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}" title="${safe(t.title)} stream" loading="lazy" allowfullscreen></iframe><h3>${safe(t.title)}</h3></article>` : "";
   }).join("") : '<div class="video-placeholder">No tournament broadcast has been published yet.</div>';
 }
+const RANK_TITLES = { 1: "1ST PLACE", 2: "2ND PLACE", 3: "3RD PLACE" };
+const safeLeaderboardSrc = value => {
+  const v = String(value ?? "");
+  return v.startsWith("/uploads/leaderboard/") ? v : "";
+};
+function renderLeaderboard() {
+  const grid = $("#leaderboardGrid");
+  if (!grid) return;
+  const list = appData.leaderboard || [];
+  const byRank = Object.fromEntries(list.map(item => [Number(item.rank), item]));
+  grid.innerHTML = [1, 2, 3].map(rank => {
+    const slot = byRank[rank] || { rank, name: "", points: "", image_path: "" };
+    const src = safeLeaderboardSrc(slot.image_path);
+    const displayName = safe(slot.name || RANK_TITLES[rank]);
+    const displayPoints = safe(slot.points || (src ? RANK_TITLES[rank] : "COMING SOON"));
+    if (!src) {
+      return `
+      <article class="player-mini player-mini-empty rank-${rank}">
+        <div class="player-mini-placeholder">NO PHOTO</div>
+        <b class="rank-${rank}">0${rank}</b>
+        <strong>${displayName}</strong>
+        <small>${displayPoints}</small>
+      </article>`;
+    }
+    return `
+    <button type="button" class="player-mini player-mini-button rank-${rank}" data-rank="${rank}" aria-label="View ${displayName} (${RANK_TITLES[rank]}) full photo">
+      <img src="${safe(src)}" alt="${displayName} - ${RANK_TITLES[rank]}" loading="lazy">
+      <b class="rank-${rank}">0${rank}</b>
+      <strong>${displayName}</strong>
+      <small>${displayPoints}</small>
+    </button>`;
+  }).join("");
+  $$("[data-rank]", grid).forEach(btn => btn.addEventListener("click", () => {
+    const rank = Number(btn.dataset.rank);
+    const slot = byRank[rank];
+    const src = slot && safeLeaderboardSrc(slot.image_path);
+    if (!src) return;
+    $("#leaderboardModalImg").src = src;
+    $("#leaderboardModalImg").alt = slot.name || RANK_TITLES[rank];
+    $("#leaderboardModalTitle").textContent = `${RANK_TITLES[rank]}${slot.name ? ` · ${slot.name}` : ""}`;
+    const cap = $("#leaderboardModalCaption");
+    if (slot.points) {
+      cap.textContent = slot.points;
+      cap.hidden = false;
+    } else {
+      cap.textContent = "";
+      cap.hidden = true;
+    }
+    $("#leaderboardDialog").showModal();
+  }));
+}
 async function loadPublic() {
   try {
     appData = await api("/api/public");
     $("#announcement").textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
-    renderTournaments(); renderSocial(); renderVideos();
+    renderTournaments(); renderSocial(); renderVideos(); renderLeaderboard();
     setPaymentQr(appData.settings.payment_qr);
   } catch (error) {
     $("#tournamentGrid").innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
@@ -135,6 +186,7 @@ $("#copyCode").addEventListener("click", async () => {
   catch { $("#copyCode").textContent = "SELECT THE CODE ABOVE"; }
 });
 $$("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+$("#leaderboardDialog").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $$("[data-close-success]").forEach(b => b.addEventListener("click", () => $("#successDialog").close()));
 $("#statusButton").addEventListener("click", () => { $("#statusResult").innerHTML = ""; $("#statusDialog").showModal(); });
 $("#statusForm").addEventListener("submit", async e => {
