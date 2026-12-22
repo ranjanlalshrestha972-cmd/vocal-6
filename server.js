@@ -16,9 +16,10 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === "production";
-const dataDir = path.join(__dirname, "data");
-const uploadDir = path.join(__dirname, "public", "uploads");
+const dataDir = "/tmp/v6-data";
+const uploadDir = "/tmp/v6-uploads";
 const leaderboardUploadDir = path.join(uploadDir, "leaderboard");
+
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadDir, { recursive: true });
 fs.mkdirSync(leaderboardUploadDir, { recursive: true });
@@ -122,12 +123,20 @@ app.use(helmet({
 }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
+
+// Session configuration
 const SQLiteStore = SQLiteStoreFactory(session);
+
 app.use(session({
-  store: new SQLiteStore({ db: "sessions.sqlite", dir: dataDir }),
+  store: new SQLiteStore({
+    db: "sessions.sqlite",
+    dir: dataDir
+  }),
+
   secret: process.env.SESSION_SECRET || "local-development-secret-change-me",
   resave: false,
   saveUninitialized: false,
+
   cookie: {
     httpOnly: true,
     sameSite: "lax",
@@ -135,9 +144,19 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 8
   }
 }));
-app.use(express.static(path.join(__dirname, "public")));
-app.get("/control-room", (_req, res) => res.sendFile("admin.html", { root: path.join(__dirname, "public") }));
 
+// Uploaded images
+app.use("/uploads", express.static(uploadDir));
+
+// Public website files
+app.use(express.static(path.join(__dirname, "public")));
+
+// Admin panel
+app.get("/control-room", (_req, res) => {
+  res.sendFile(
+    path.join(__dirname, "public", "admin.html")
+  );
+});
 function makeImageUpload(destination, maxBytes) {
   const imageStorage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, destination),
