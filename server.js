@@ -1,113 +1,54 @@
+
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
-import SQLiteStoreFactory from "connect-sqlite3";
-import Database from "better-sqlite3";
+import connectPgSimple from "connect-pg-simple";
+import { Pool } from "pg";
+import { createClient } from "@supabase/supabase-js";
 import bcrypt from "bcryptjs";
 import helmet from "helmet";
 import multer from "multer";
 import path from "node:path";
-import fs from "node:fs";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === "production";
-const dataDir = "/tmp/v6-data";
-const uploadDir = "/tmp/v6-uploads";
-const leaderboardUploadDir = path.join(uploadDir, "leaderboard");
 
-fs.mkdirSync(dataDir, { recursive: true });
-fs.mkdirSync(uploadDir, { recursive: true });
-fs.mkdirSync(leaderboardUploadDir, { recursive: true });
+const requiredEnv = [
+  "DATABASE_URL",
+  "SESSION_SECRET",
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY"
+];
 
-const db = new Database(path.join(dataDir, "phantom.sqlite"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-
-db.exec(`
-  CREATE TABLE IF NOT EXISTS admins (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS tournaments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    game TEXT NOT NULL CHECK(game IN ('Free Fire','Mobile Legends','eFootball')),
-    description TEXT DEFAULT '',
-    fee REAL NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('draft','open','closed','completed')),
-    start_date TEXT DEFAULT '',
-    max_teams INTEGER DEFAULT 0,
-    youtube_url TEXT DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS registrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    tournament_id INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
-    registration_code TEXT NOT NULL UNIQUE,
-    team_name TEXT NOT NULL,
-    manager_name TEXT NOT NULL,
-    manager_phone TEXT NOT NULL,
-    manager_email TEXT DEFAULT '',
-    players_json TEXT NOT NULL,
-    transaction_ref TEXT NOT NULL,
-    payment_screenshot TEXT DEFAULT '',
-    social_confirmed INTEGER NOT NULL DEFAULT 0,
-    payment_status TEXT NOT NULL DEFAULT 'pending' CHECK(payment_status IN ('pending','review','approved','rejected')),
-    admin_note TEXT DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(tournament_id, team_name)
-  );
-  CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL DEFAULT ''
-  );
-  CREATE TABLE IF NOT EXISTS leaderboard_slots (
-    rank INTEGER PRIMARY KEY CHECK(rank IN (1,2,3)),
-    name TEXT NOT NULL DEFAULT '',
-    points TEXT NOT NULL DEFAULT '',
-    image_path TEXT NOT NULL DEFAULT '',
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-`);
-
-for (const rank of [1, 2, 3]) {
-  db.prepare("INSERT OR IGNORE INTO leaderboard_slots(rank,name,points,image_path) VALUES(?,'','','')").run(rank);
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing environment variable: ${key}`);
+  }
 }
 
-const settingsDefaults = {
-  instagram_url: "https://www.instagram.com/",
-  tiktok_url: "https://www.tiktok.com/",
-  youtube_url: "https://www.youtube.com/",
-  payment_qr: process.env.PAYMENT_QR || "/Screenshot%202026-12-13%20203948.png",
-  announcement: "Welcome to Vocal 6 Tournament. Choose your game and register your squad."
-};
-for (const [key, value] of Object.entries(settingsDefaults)) {
-  db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)").run(key, value);
-}
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 5
+});
 
-const adminUsername = process.env.ADMIN_USERNAME || "admin";
-const adminPassword = process.env.ADMIN_PASSWORD || "ChangeThisPassword123!";
-if (!db.prepare("SELECT id FROM admins WHERE username=?").get(adminUsername)) {
-  const hash = bcrypt.hashSync(adminPassword, 12);
-  db.prepare("INSERT INTO admins(username,password_hash) VALUES(?,?)").run(adminUsername, hash);
-}
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-if (db.prepare("SELECT COUNT(*) AS n FROM tournaments").get().n === 0) {
-  const seed = db.prepare(`INSERT INTO tournaments(title,game,description,fee,status,start_date,max_teams)
-    VALUES(?,?,?,?,?,?,?)`);
-  seed.run("Vocal 6 Opening Cup", "Free Fire", "The opening Vocal 6 community tournament. Register your five-player squad.", 300, "open", "", 32);
-  seed.run("Legends Clash", "Mobile Legends", "Show your team's coordination in the arena.", 300, "draft", "", 16);
-  seed.run("Vocal 6 eFootball League", "eFootball", "Competitive eFootball event. Contact the manager for match format.", 200, "draft", "", 32);
-}
+const BUCKET = "vocal6-uploads";
+
+const PgStore = connectPgSimple(session);
 
 app.set("trust proxy", 1);
+
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -117,26 +58,24 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "https:"],
       frameSrc: ["https://www.youtube.com", "https://www.youtube-nocookie.com"],
-      connectSrc: ["'self'"]
+      connectSrc: ["'self'", "https://*.supabase.co"]
     }
   }
 }));
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 
-// Session configuration
-const SQLiteStore = SQLiteStoreFactory(session);
-
 app.use(session({
-  store: new SQLiteStore({
-    db: "sessions.sqlite",
-    dir: dataDir
+  store: new PgStore({
+    pool,
+    tableName: "user_sessions",
+    schemaName: "public",
+    createTableIfMissing: true
   }),
-
-  secret: process.env.SESSION_SECRET || "local-development-secret-change-me",
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-
   cookie: {
     httpOnly: true,
     sameSite: "lax",
@@ -145,333 +84,807 @@ app.use(session({
   }
 }));
 
-// Uploaded images
-app.use("/uploads", express.static(uploadDir));
-
 // Public website files
 app.use(express.static(path.join(__dirname, "public")));
 
-// Admin panel
 app.get("/control-room", (_req, res) => {
-  res.sendFile(
-    path.join(__dirname, "public", "admin.html")
-  );
+  res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
-function makeImageUpload(destination, maxBytes) {
-  const imageStorage = multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, destination),
-    filename: (_req, file, cb) => {
-      const ext = file.mimetype === "image/png" ? ".png" :
-        file.mimetype === "image/webp" ? ".webp" : ".jpg";
-      cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
-    }
-  });
+
+// Image upload: files stay in memory and are sent to Supabase Storage.
+function makeImageUpload(maxBytes) {
   return multer({
-    storage: imageStorage,
+    storage: multer.memoryStorage(),
     limits: { fileSize: maxBytes },
     fileFilter: (_req, file, cb) => {
-      const ok = ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype);
-      if (ok) return cb(null, true);
-      const err = new Error("Only JPG, PNG or WEBP images are allowed.");
-      err.status = 400;
-      cb(err, false);
+      const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+      if (allowed.includes(file.mimetype)) {
+        return cb(null, true);
+      }
+
+      const error = new Error("Only JPG, PNG or WEBP images are allowed.");
+      error.status = 400;
+      cb(error);
     }
   });
 }
-const upload = makeImageUpload(uploadDir, 3 * 1024 * 1024);
-const uploadLeaderboard = makeImageUpload(leaderboardUploadDir, 5 * 1024 * 1024);
 
-function removeUploadedFile(publicPath, targetDir, requiredPrefix) {
-  if (!publicPath || !publicPath.startsWith(requiredPrefix)) return;
-  const relative = publicPath.slice(requiredPrefix.length);
-  if (!relative || path.basename(relative) !== relative) return;
-  const fullPath = path.resolve(targetDir, relative);
-  if (!fullPath.startsWith(path.resolve(targetDir) + path.sep)) return;
-  try {
-    fs.unlinkSync(fullPath);
-  } catch (error) {
-    if (error.code !== "ENOENT") console.error("Failed to remove uploaded file:", error);
-  }
+const upload = makeImageUpload(3 * 1024 * 1024);
+const uploadLeaderboard = makeImageUpload(5 * 1024 * 1024);
+
+function imageExtension(file) {
+  if (file.mimetype === "image/png") return "png";
+  if (file.mimetype === "image/webp") return "webp";
+  return "jpg";
 }
-function removeLeaderboardFile(imagePath) {
-  removeUploadedFile(imagePath, leaderboardUploadDir, "/uploads/leaderboard/");
+
+async function uploadImage(file, folder) {
+  if (!file) return "";
+
+  const filename =
+    `${folder}/${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${imageExtension(file)}`;
+
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(filename, file.buffer, {
+      contentType: file.mimetype,
+      upsert: false
+    });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage
+    .from(BUCKET)
+    .getPublicUrl(filename);
+
+  return data.publicUrl;
 }
-function removePaymentScreenshot(imagePath) {
-  removeUploadedFile(imagePath, uploadDir, "/uploads/");
+
+async function removeUploadedImage(publicUrl) {
+  if (!publicUrl || typeof publicUrl !== "string") return;
+
+  const marker = `/object/public/${BUCKET}/`;
+  const index = publicUrl.indexOf(marker);
+
+  if (index === -1) return;
+
+  const storagePath = publicUrl.slice(index + marker.length);
+
+  if (!storagePath || storagePath.includes("..")) return;
+
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .remove([storagePath]);
+
+  if (error) console.error("Storage delete failed:", error.message);
 }
 
 function requireAdmin(req, res, next) {
-  if (!req.session.adminId) return res.status(401).json({ error: "Admin login required." });
+  if (!req.session.adminId) {
+    return res.status(401).json({ error: "Admin login required." });
+  }
   next();
 }
+
 function clean(value, max = 160) {
   return String(value ?? "").trim().replace(/[<>]/g, "").slice(0, max);
 }
+
 function validUrl(value) {
   if (!value) return true;
+
   try {
     const url = new URL(value);
     return ["http:", "https:"].includes(url.protocol);
-  } catch { return false; }
-}
-function getSettings() {
-  return Object.fromEntries(db.prepare("SELECT key,value FROM settings").all().map(x => [x.key, x.value]));
-}
-function publicTournament(row) {
-  return { ...row, registration_count: db.prepare("SELECT COUNT(*) AS n FROM registrations WHERE tournament_id=?").get(row.id).n };
+  } catch {
+    return false;
+  }
 }
 
-app.get("/api/public", (_req, res) => {
-  const tournaments = db.prepare("SELECT * FROM tournaments WHERE status!='draft' ORDER BY created_at DESC").all().map(publicTournament);
-  const leaderboard = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots ORDER BY rank ASC").all();
-  res.json({ tournaments, leaderboard, settings: getSettings() });
+async function getSettings() {
+  const result = await pool.query(
+    "SELECT key, value FROM v6.settings"
+  );
+
+  return Object.fromEntries(
+    result.rows.map(row => [row.key, row.value])
+  );
+}
+
+async function publicTournament(row) {
+  const count = await pool.query(
+    "SELECT COUNT(*)::int AS n FROM v6.registrations WHERE tournament_id=$1",
+    [row.id]
+  );
+
+  return {
+    ...row,
+    registration_count: count.rows[0].n
+  };
+}
+
+async function initializeDatabase() {
+  // Check that the application's tables exist.
+  await pool.query(`
+    SELECT
+      (SELECT COUNT(*) FROM v6.admins) AS admins,
+      (SELECT COUNT(*) FROM v6.tournaments) AS tournaments,
+      (SELECT COUNT(*) FROM v6.registrations) AS registrations
+  `);
+
+  for (const rank of [1, 2, 3]) {
+    await pool.query(
+      `INSERT INTO v6.leaderboard_slots (rank)
+       VALUES ($1) ON CONFLICT (rank) DO NOTHING`,
+      [rank]
+    );
+  }
+
+  const settingsDefaults = {
+    instagram_url: "https://www.instagram.com/",
+    tiktok_url: "https://www.tiktok.com/",
+    youtube_url: "https://www.youtube.com/",
+    payment_qr: process.env.PAYMENT_QR || "/Screenshot%202026-12-13%20203948.png",
+    announcement: "Welcome to Vocal 6 Tournament. Choose your game and register your squad."
+  };
+
+  for (const [key, value] of Object.entries(settingsDefaults)) {
+    await pool.query(
+      `INSERT INTO v6.settings (key, value)
+       VALUES ($1, $2) ON CONFLICT (key) DO NOTHING`,
+      [key, value]
+    );
+  }
+
+  const adminUsername = process.env.ADMIN_USERNAME || "admin";
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminPassword) {
+    throw new Error("Set ADMIN_PASSWORD in your .env file.");
+  }
+
+  const existingAdmin = await pool.query(
+    "SELECT id FROM v6.admins WHERE username=$1",
+    [adminUsername]
+  );
+
+  if (existingAdmin.rowCount === 0) {
+    const hash = await bcrypt.hash(adminPassword, 12);
+
+    await pool.query(
+      "INSERT INTO v6.admins (username, password_hash) VALUES ($1, $2)",
+      [adminUsername, hash]
+    );
+  }
+
+  const tournamentCount = await pool.query(
+    "SELECT COUNT(*)::int AS n FROM v6.tournaments"
+  );
+
+  if (tournamentCount.rows[0].n === 0) {
+    const seed = [
+      [
+        "Vocal 6 Opening Cup",
+        "Free Fire",
+        "The opening Vocal 6 community tournament. Register your five-player squad.",
+        300,
+        "open",
+        "",
+        32
+      ],
+      [
+        "Legends Clash",
+        "Mobile Legends",
+        "Show your team's coordination in the arena.",
+        300,
+        "draft",
+        "",
+        16
+      ],
+      [
+        "Vocal 6 eFootball League",
+        "eFootball",
+        "Competitive eFootball event. Contact the manager for match format.",
+        200,
+        "draft",
+        "",
+        32
+      ]
+    ];
+
+    for (const item of seed) {
+      await pool.query(
+        `INSERT INTO v6.tournaments
+         (title, game, description, fee, status, start_date, max_teams)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+        item
+      );
+    }
+  }
+
+  console.log("Vocal 6 PostgreSQL database initialized.");
+}
+
+// PUBLIC API
+app.get("/api/public", async (_req, res) => {
+  const result = await pool.query(
+    "SELECT * FROM v6.tournaments WHERE status != 'draft' ORDER BY created_at DESC"
+  );
+
+  const tournaments = await Promise.all(
+    result.rows.map(publicTournament)
+  );
+
+  const leaderboard = await pool.query(
+    "SELECT rank,name,points,image_path,updated_at FROM v6.leaderboard_slots ORDER BY rank ASC"
+  );
+
+  res.json({
+    tournaments,
+    leaderboard: leaderboard.rows,
+    settings: await getSettings()
+  });
 });
 
-app.post("/api/register", upload.single("paymentScreenshot"), (req, res) => {
+// TEAM REGISTRATION
+app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) => {
   const body = req.body;
   const tournamentId = Number(body.tournamentId);
-  const tournament = db.prepare("SELECT * FROM tournaments WHERE id=? AND status='open'").get(tournamentId);
-  if (!tournament) return res.status(400).json({ error: "This tournament is not accepting registrations." });
+
+  const tournamentResult = await pool.query(
+    "SELECT * FROM v6.tournaments WHERE id=$1 AND status='open'",
+    [tournamentId]
+  );
+
+  const tournament = tournamentResult.rows[0];
+
+  if (!tournament) {
+    return res.status(400).json({
+      error: "This tournament is not accepting registrations."
+    });
+  }
 
   const teamName = clean(body.teamName, 70);
   const managerName = clean(body.managerName, 70);
   const phone = clean(body.managerPhone, 24);
   const email = clean(body.managerEmail, 120);
   const transactionRef = clean(body.transactionRef, 80);
-  const socialConfirmed = body.socialConfirmed === "on" || body.socialConfirmed === "true";
+  const socialConfirmed =
+    body.socialConfirmed === "on" || body.socialConfirmed === "true";
+
   let players;
-  try { players = JSON.parse(body.players || "[]"); } catch { players = []; }
+
+  try {
+    players = JSON.parse(body.players || "[]");
+  } catch {
+    players = [];
+  }
+
   players = Array.isArray(players)
-    ? players.slice(0, 5).map(p => {
-      if (p && typeof p === "object") {
-        return {
-          name: clean(p.name, 70),
-          ign: clean(p.ign, 70),
-          uid: clean(p.uid, 70)
-        };
-      }
-      return { name: "", ign: "", uid: "" };
-    })
+    ? players.slice(0, 5).map(player => ({
+      name: clean(player?.name, 70),
+      ign: clean(player?.ign, 70),
+      uid: clean(player?.uid, 70)
+    }))
     : [];
 
   if (!teamName || !managerName || !phone || !transactionRef) {
-    return res.status(400).json({ error: "Please complete the required team, manager and payment fields." });
+    return res.status(400).json({
+      error: "Please complete the required team, manager and payment fields."
+    });
   }
-  if (!/^[0-9+()\-\s]{7,24}$/.test(phone)) return res.status(400).json({ error: "Enter a valid contact number." });
-  if (!socialConfirmed) return res.status(400).json({ error: "Please confirm that you visited the social links." });
+
+  if (!/^[0-9+()\-\s]{7,24}$/.test(phone)) {
+    return res.status(400).json({ error: "Enter a valid contact number." });
+  }
+
+  if (!socialConfirmed) {
+    return res.status(400).json({
+      error: "Please confirm that you visited the social links."
+    });
+  }
+
   if (players.length !== 5 || players.some(p => !p.name || !p.ign || !p.uid)) {
-    return res.status(400).json({ error: "Enter Name, IGN, and UID for all five players." });
+    return res.status(400).json({
+      error: "Enter Name, IGN, and UID for all five players."
+    });
   }
-  if (tournament.max_teams > 0 && publicTournament(tournament).registration_count >= tournament.max_teams) {
-    return res.status(400).json({ error: "This tournament has reached its team limit." });
-  }
-  const screenshot = req.file ? `/uploads/${req.file.filename}` : "";
-  const code = `V6-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+
+  const client = await pool.connect();
+  let screenshot = "";
 
   try {
-    const result = db.prepare(`INSERT INTO registrations
-      (tournament_id,registration_code,team_name,manager_name,manager_phone,manager_email,players_json,
-       transaction_ref,payment_screenshot,social_confirmed,payment_status)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
-      .run(tournamentId, code, teamName, managerName, phone, email, JSON.stringify(players),
-        transactionRef, screenshot, 1, screenshot ? "review" : "pending");
-    res.status(201).json({ message: "Registration submitted. Save your registration code.", registrationCode: code, id: result.lastInsertRowid });
-  } catch (error) {
-    if (String(error.code).includes("SQLITE_CONSTRAINT")) {
-      return res.status(409).json({ error: "This team name has already registered for this tournament." });
+    await client.query("BEGIN");
+
+    const lockedTournament = await client.query(
+      "SELECT * FROM v6.tournaments WHERE id=$1 AND status='open' FOR UPDATE",
+      [tournamentId]
+    );
+
+    if (!lockedTournament.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: "This tournament is not accepting registrations."
+      });
     }
+
+    const count = await client.query(
+      "SELECT COUNT(*)::int AS n FROM v6.registrations WHERE tournament_id=$1",
+      [tournamentId]
+    );
+
+    const maxTeams = Number(lockedTournament.rows[0].max_teams);
+
+    if (maxTeams > 0 && count.rows[0].n >= maxTeams) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: "This tournament has reached its team limit."
+      });
+    }
+
+    if (req.file) {
+      screenshot = await uploadImage(req.file, "payments");
+    }
+
+    const code = `V6-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+
+    const result = await client.query(
+      `INSERT INTO v6.registrations
+       (tournament_id,registration_code,team_name,manager_name,manager_phone,
+        manager_email,players_json,transaction_ref,payment_screenshot,
+        social_confirmed,payment_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       RETURNING id`,
+      [
+        tournamentId,
+        code,
+        teamName,
+        managerName,
+        phone,
+        email,
+        JSON.stringify(players),
+        transactionRef,
+        screenshot,
+        true,
+        screenshot ? "review" : "pending"
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      message: "Registration submitted. Save your registration code.",
+      registrationCode: code,
+      id: result.rows[0].id
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    if (screenshot) await removeUploadedImage(screenshot);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        error: "This team name has already registered for this tournament."
+      });
+    }
+
     throw error;
+  } finally {
+    client.release();
   }
 });
 
-app.get("/api/registration/:code", (req, res) => {
+// CHECK REGISTRATION
+app.get("/api/registration/:code", async (req, res) => {
   const code = clean(req.params.code, 30).toUpperCase();
-  const row = db.prepare(`SELECT r.registration_code,r.team_name,r.payment_status,r.admin_note,r.created_at,
-    t.title AS tournament,t.game FROM registrations r JOIN tournaments t ON t.id=r.tournament_id
-    WHERE r.registration_code=?`).get(code);
-  if (!row) return res.status(404).json({ error: "Registration not found." });
-  res.json(row);
+
+  const result = await pool.query(
+    `SELECT r.registration_code,r.team_name,r.payment_status,
+            r.admin_note,r.created_at,t.title AS tournament,t.game
+     FROM v6.registrations r
+     JOIN v6.tournaments t ON t.id=r.tournament_id
+     WHERE r.registration_code=$1`,
+    [code]
+  );
+
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Registration not found." });
+  }
+
+  res.json(result.rows[0]);
 });
 
-app.post("/api/admin/login", (req, res) => {
+// ADMIN LOGIN
+app.post("/api/admin/login", async (req, res) => {
   const username = clean(req.body.username, 60);
   const password = String(req.body.password || "");
-  const admin = db.prepare("SELECT * FROM admins WHERE username=?").get(username);
-  if (!admin || !bcrypt.compareSync(password, admin.password_hash)) {
-    return res.status(401).json({ error: "Incorrect username or password." });
+
+  const result = await pool.query(
+    "SELECT * FROM v6.admins WHERE username=$1",
+    [username]
+  );
+
+  const admin = result.rows[0];
+
+  if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+    return res.status(401).json({
+      error: "Incorrect username or password."
+    });
   }
+
   req.session.adminId = admin.id;
   req.session.adminName = admin.username;
+
   res.json({ message: "Logged in.", username: admin.username });
 });
-app.post("/api/admin/logout", requireAdmin, (req, res) => {
-  req.session.destroy(() => res.json({ message: "Logged out." }));
-});
-app.get("/api/admin/me", (req, res) => res.json({ loggedIn: Boolean(req.session.adminId), username: req.session.adminName || "" }));
 
-app.get("/api/admin/dashboard", requireAdmin, (_req, res) => {
+app.post("/api/admin/logout", requireAdmin, (req, res, next) => {
+  req.session.destroy(error => {
+    if (error) return next(error);
+    res.json({ message: "Logged out." });
+  });
+});
+
+app.get("/api/admin/me", (req, res) => {
+  res.json({
+    loggedIn: Boolean(req.session.adminId),
+    username: req.session.adminName || ""
+  });
+});
+
+// ADMIN DASHBOARD
+app.get("/api/admin/dashboard", requireAdmin, async (_req, res) => {
+  const [teams, pending, approved, tournamentCount, tournamentRows, registrationRows, leaderboard] =
+    await Promise.all([
+      pool.query("SELECT COUNT(*)::int AS n FROM v6.registrations"),
+      pool.query("SELECT COUNT(*)::int AS n FROM v6.registrations WHERE payment_status IN ('pending','review')"),
+      pool.query("SELECT COUNT(*)::int AS n FROM v6.registrations WHERE payment_status='approved'"),
+      pool.query("SELECT COUNT(*)::int AS n FROM v6.tournaments"),
+      pool.query("SELECT * FROM v6.tournaments ORDER BY id DESC"),
+      pool.query(`SELECT r.*,t.title AS tournament,t.game
+                  FROM v6.registrations r
+                  JOIN v6.tournaments t ON t.id=r.tournament_id
+                  ORDER BY r.id DESC`),
+      pool.query("SELECT rank,name,points,image_path,updated_at FROM v6.leaderboard_slots ORDER BY rank ASC")
+    ]);
+
   const totals = {
-    teams: db.prepare("SELECT COUNT(*) AS n FROM registrations").get().n,
-    pending: db.prepare("SELECT COUNT(*) AS n FROM registrations WHERE payment_status IN ('pending','review')").get().n,
-    approved: db.prepare("SELECT COUNT(*) AS n FROM registrations WHERE payment_status='approved'").get().n,
-    tournaments: db.prepare("SELECT COUNT(*) AS n FROM tournaments").get().n
+    teams: teams.rows[0].n,
+    pending: pending.rows[0].n,
+    approved: approved.rows[0].n,
+    tournaments: tournamentCount.rows[0].n
   };
-  const tournaments = db.prepare("SELECT * FROM tournaments ORDER BY id DESC").all().map(publicTournament);
-  const registrations = db.prepare(`SELECT r.*,t.title AS tournament,t.game FROM registrations r
-    JOIN tournaments t ON t.id=r.tournament_id ORDER BY r.id DESC`).all()
-    .map(r => ({ ...r, players: JSON.parse(r.players_json) }));
-  const leaderboard = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots ORDER BY rank ASC").all();
-  res.json({ totals, tournaments, registrations, leaderboard, settings: getSettings() });
+
+  const tournaments = await Promise.all(
+    tournamentRows.rows.map(publicTournament)
+  );
+
+  const registrations = registrationRows.rows.map(row => ({
+    ...row,
+    players: row.players_json
+  }));
+
+  res.json({
+    totals,
+    tournaments,
+    registrations,
+    leaderboard: leaderboard.rows,
+    settings: await getSettings()
+  });
 });
 
-app.post("/api/admin/tournaments", requireAdmin, (req, res) => {
+// CREATE TOURNAMENT
+app.post("/api/admin/tournaments", requireAdmin, async (req, res) => {
   const title = clean(req.body.title, 100);
   const game = clean(req.body.game, 30);
   const description = clean(req.body.description, 600);
   const fee = Number(req.body.fee);
-  const status = ["draft", "open", "closed", "completed"].includes(req.body.status) ? req.body.status : "draft";
+
+  const status = ["draft", "open", "closed", "completed"].includes(req.body.status)
+    ? req.body.status
+    : "draft";
+
   const startDate = clean(req.body.startDate, 30);
   const maxTeams = Math.max(0, Math.min(5000, Number(req.body.maxTeams) || 0));
-  if (!title || !["Free Fire", "Mobile Legends", "eFootball"].includes(game) || !Number.isFinite(fee) || fee < 0) {
-    return res.status(400).json({ error: "Check tournament title, game and entry fee." });
+
+  if (!title || !["Free Fire", "Mobile Legends", "eFootball"].includes(game) ||
+    !Number.isFinite(fee) || fee < 0) {
+    return res.status(400).json({
+      error: "Check tournament title, game and entry fee."
+    });
   }
-  const result = db.prepare(`INSERT INTO tournaments(title,game,description,fee,status,start_date,max_teams)
-    VALUES(?,?,?,?,?,?,?)`).run(title, game, description, fee, status, startDate, maxTeams);
-  res.status(201).json({ id: result.lastInsertRowid, message: "Tournament created." });
+
+  const result = await pool.query(
+    `INSERT INTO v6.tournaments
+     (title,game,description,fee,status,start_date,max_teams)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+    [title, game, description, fee, status, startDate, maxTeams]
+  );
+
+  res.status(201).json({
+    id: result.rows[0].id,
+    message: "Tournament created."
+  });
 });
 
-app.patch("/api/admin/tournaments/:id", requireAdmin, (req, res) => {
+// UPDATE TOURNAMENT
+app.patch("/api/admin/tournaments/:id", requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   const status = req.body.status;
   const youtube = clean(req.body.youtubeUrl, 300);
-  if (status && !["draft", "open", "closed", "completed"].includes(status)) return res.status(400).json({ error: "Invalid status." });
-  if (youtube && !validUrl(youtube)) return res.status(400).json({ error: "Enter a valid YouTube URL." });
-  const current = db.prepare("SELECT * FROM tournaments WHERE id=?").get(id);
-  if (!current) return res.status(404).json({ error: "Tournament not found." });
-  db.prepare("UPDATE tournaments SET status=?,youtube_url=? WHERE id=?")
-    .run(status || current.status, youtube || current.youtube_url, id);
+
+  if (status && !["draft", "open", "closed", "completed"].includes(status)) {
+    return res.status(400).json({ error: "Invalid status." });
+  }
+
+  if (youtube && !validUrl(youtube)) {
+    return res.status(400).json({ error: "Enter a valid YouTube URL." });
+  }
+
+  const current = await pool.query(
+    "SELECT * FROM v6.tournaments WHERE id=$1",
+    [id]
+  );
+
+  if (!current.rowCount) {
+    return res.status(404).json({ error: "Tournament not found." });
+  }
+
+  await pool.query(
+    "UPDATE v6.tournaments SET status=$1,youtube_url=$2 WHERE id=$3",
+    [status || current.rows[0].status, youtube || current.rows[0].youtube_url, id]
+  );
+
   res.json({ message: "Tournament updated." });
 });
 
-app.delete("/api/admin/tournaments/:id", requireAdmin, (req, res) => {
+// DELETE TOURNAMENT
+app.delete("/api/admin/tournaments/:id", requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
+
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: "Invalid tournament ID." });
   }
-  const current = db.prepare("SELECT id FROM tournaments WHERE id=?").get(id);
-  if (!current) return res.status(404).json({ error: "Tournament not found." });
-  const screenshots = db.prepare("SELECT payment_screenshot FROM registrations WHERE tournament_id=? AND payment_screenshot!=''").all(id);
-  db.prepare("DELETE FROM tournaments WHERE id=?").run(id);
-  for (const row of screenshots) {
-    removePaymentScreenshot(row.payment_screenshot);
+
+  const screenshots = await pool.query(
+    `SELECT payment_screenshot FROM v6.registrations
+     WHERE tournament_id=$1 AND payment_screenshot != ''`,
+    [id]
+  );
+
+  const result = await pool.query(
+    "DELETE FROM v6.tournaments WHERE id=$1",
+    [id]
+  );
+
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Tournament not found." });
   }
+
+  for (const row of screenshots.rows) {
+    await removeUploadedImage(row.payment_screenshot);
+  }
+
   res.json({ message: "Tournament deleted." });
 });
 
-app.put("/api/admin/leaderboard/:rank", requireAdmin, uploadLeaderboard.single("photo"), (req, res) => {
+// UPDATE LEADERBOARD
+app.put("/api/admin/leaderboard/:rank", requireAdmin, uploadLeaderboard.single("photo"), async (req, res) => {
   const rank = Number(req.params.rank);
+
   if (![1, 2, 3].includes(rank)) {
-    if (req.file) removeLeaderboardFile(`/uploads/leaderboard/${req.file.filename}`);
     return res.status(400).json({ error: "Rank must be 1, 2, or 3." });
   }
-  const current = db.prepare("SELECT * FROM leaderboard_slots WHERE rank=?").get(rank);
+
+  const currentResult = await pool.query(
+    "SELECT * FROM v6.leaderboard_slots WHERE rank=$1",
+    [rank]
+  );
+
+  const current = currentResult.rows[0];
   const name = req.body.name !== undefined ? clean(req.body.name, 60) : (current?.name || "");
   const points = req.body.points !== undefined ? clean(req.body.points, 40) : (current?.points || "");
-  const newImagePath = req.file ? `/uploads/leaderboard/${req.file.filename}` : (current?.image_path || "");
+
+  let newImagePath = current?.image_path || "";
+
+  if (req.file) {
+    newImagePath = await uploadImage(req.file, "leaderboard");
+  }
+
   try {
-    db.prepare(`INSERT INTO leaderboard_slots(rank,name,points,image_path,updated_at)
-      VALUES(?,?,?,?,CURRENT_TIMESTAMP)
-      ON CONFLICT(rank) DO UPDATE SET name=excluded.name, points=excluded.points, image_path=excluded.image_path, updated_at=CURRENT_TIMESTAMP`)
-      .run(rank, name, points, newImagePath);
+    await pool.query(
+      `INSERT INTO v6.leaderboard_slots (rank,name,points,image_path,updated_at)
+       VALUES ($1,$2,$3,$4,NOW())
+       ON CONFLICT (rank) DO UPDATE SET
+       name=EXCLUDED.name,points=EXCLUDED.points,
+       image_path=EXCLUDED.image_path,updated_at=NOW()`,
+      [rank, name, points, newImagePath]
+    );
+
     if (req.file && current?.image_path && current.image_path !== newImagePath) {
-      removeLeaderboardFile(current.image_path);
+      await removeUploadedImage(current.image_path);
     }
-    const slot = db.prepare("SELECT rank,name,points,image_path,updated_at FROM leaderboard_slots WHERE rank=?").get(rank);
-    res.json({ message: `Rank #${rank} leaderboard updated.`, slot });
+
+    const slot = await pool.query(
+      "SELECT rank,name,points,image_path,updated_at FROM v6.leaderboard_slots WHERE rank=$1",
+      [rank]
+    );
+
+    res.json({
+      message: `Rank #${rank} leaderboard updated.`,
+      slot: slot.rows[0]
+    });
   } catch (error) {
-    if (req.file) removeLeaderboardFile(newImagePath);
+    if (req.file && newImagePath) {
+      await removeUploadedImage(newImagePath);
+    }
     throw error;
   }
 });
 
-app.delete("/api/admin/leaderboard/:rank", requireAdmin, (req, res) => {
+// CLEAR LEADERBOARD
+app.delete("/api/admin/leaderboard/:rank", requireAdmin, async (req, res) => {
   const rank = Number(req.params.rank);
+
   if (![1, 2, 3].includes(rank)) {
     return res.status(400).json({ error: "Rank must be 1, 2, or 3." });
   }
-  const current = db.prepare("SELECT * FROM leaderboard_slots WHERE rank=?").get(rank);
-  if (current?.image_path) {
-    removeLeaderboardFile(current.image_path);
+
+  const current = await pool.query(
+    "SELECT * FROM v6.leaderboard_slots WHERE rank=$1",
+    [rank]
+  );
+
+  if (current.rows[0]?.image_path) {
+    await removeUploadedImage(current.rows[0].image_path);
   }
-  db.prepare("UPDATE leaderboard_slots SET name='', points='', image_path='', updated_at=CURRENT_TIMESTAMP WHERE rank=?").run(rank);
+
+  await pool.query(
+    `UPDATE v6.leaderboard_slots
+     SET name='',points='',image_path='',updated_at=NOW()
+     WHERE rank=$1`,
+    [rank]
+  );
+
   res.json({ message: `Rank #${rank} cleared.` });
 });
 
-app.delete("/api/admin/registrations/:id", requireAdmin, (req, res) => {
+// DELETE ONE REGISTRATION
+app.delete("/api/admin/registrations/:id", requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
+
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: "Invalid registration ID." });
   }
-  const row = db.prepare("SELECT id,payment_screenshot FROM registrations WHERE id=?").get(id);
-  if (!row) return res.status(404).json({ error: "Registration not found." });
-  db.prepare("DELETE FROM registrations WHERE id=?").run(id);
-  if (row.payment_screenshot) removePaymentScreenshot(row.payment_screenshot);
+
+  const result = await pool.query(
+    "DELETE FROM v6.registrations WHERE id=$1 RETURNING payment_screenshot",
+    [id]
+  );
+
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Registration not found." });
+  }
+
+  if (result.rows[0].payment_screenshot) {
+    await removeUploadedImage(result.rows[0].payment_screenshot);
+  }
+
   res.json({ message: "Registration deleted." });
 });
 
-app.delete("/api/admin/registrations", requireAdmin, (_req, res) => {
-  const rows = db.prepare("SELECT payment_screenshot FROM registrations").all();
-  const result = db.prepare("DELETE FROM registrations").run();
-  for (const row of rows) {
-    if (row.payment_screenshot) removePaymentScreenshot(row.payment_screenshot);
+// DELETE ALL REGISTRATIONS
+app.delete("/api/admin/registrations", requireAdmin, async (_req, res) => {
+  const result = await pool.query(
+    "DELETE FROM v6.registrations RETURNING payment_screenshot"
+  );
+
+  for (const row of result.rows) {
+    if (row.payment_screenshot) {
+      await removeUploadedImage(row.payment_screenshot);
+    }
   }
-  res.json({ message: `Deleted ${result.changes} registration record(s).`, deleted: result.changes });
+
+  res.json({
+    message: `Deleted ${result.rowCount} registration record(s).`,
+    deleted: result.rowCount
+  });
 });
 
-app.patch("/api/admin/registrations/:id", requireAdmin, (req, res) => {
+// UPDATE PAYMENT STATUS
+app.patch("/api/admin/registrations/:id", requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   const status = req.body.status;
   const note = clean(req.body.note, 300);
-  if (!["pending", "review", "approved", "rejected"].includes(status)) return res.status(400).json({ error: "Invalid payment status." });
-  const result = db.prepare("UPDATE registrations SET payment_status=?,admin_note=? WHERE id=?").run(status, note, id);
-  if (!result.changes) return res.status(404).json({ error: "Registration not found." });
+
+  if (!["pending", "review", "approved", "rejected"].includes(status)) {
+    return res.status(400).json({ error: "Invalid payment status." });
+  }
+
+  const result = await pool.query(
+    `UPDATE v6.registrations
+     SET payment_status=$1,admin_note=$2
+     WHERE id=$3`,
+    [status, note, id]
+  );
+
+  if (!result.rowCount) {
+    return res.status(404).json({ error: "Registration not found." });
+  }
+
   res.json({ message: "Payment status updated." });
 });
 
-app.patch("/api/admin/settings", requireAdmin, (req, res) => {
-  const allowed = ["instagram_url", "tiktok_url", "youtube_url", "payment_qr", "announcement"];
-  const update = db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+// UPDATE WEBSITE SETTINGS
+app.patch("/api/admin/settings", requireAdmin, async (req, res) => {
+  const allowed = [
+    "instagram_url",
+    "tiktok_url",
+    "youtube_url",
+    "payment_qr",
+    "announcement"
+  ];
+
   for (const key of allowed) {
     if (req.body[key] !== undefined) {
-      const value = clean(req.body[key], key === "announcement" ? 300 : 400);
-      if (key.endsWith("_url") && !validUrl(value)) return res.status(400).json({ error: `Invalid URL for ${key}.` });
-      update.run(key, value);
+      const value = clean(
+        req.body[key],
+        key === "announcement" ? 300 : 400
+      );
+
+      if (key.endsWith("_url") && !validUrl(value)) {
+        return res.status(400).json({
+          error: `Invalid URL for ${key}.`
+        });
+      }
+
+      await pool.query(
+        `INSERT INTO v6.settings (key,value)
+         VALUES ($1,$2)
+         ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`,
+        [key, value]
+      );
     }
   }
-  res.json({ message: "Settings saved.", settings: getSettings() });
+
+  res.json({
+    message: "Settings saved.",
+    settings: await getSettings()
+  });
 });
 
+// ERROR HANDLER
 app.use((err, _req, res, _next) => {
   console.error(err);
+
   if (err instanceof multer.MulterError) {
     const message = err.code === "LIMIT_FILE_SIZE"
-      ? (err.field === "photo" ? "Leaderboard photo must be 5 MB or smaller." : "Image must be 3 MB or smaller.")
+      ? (err.field === "photo"
+        ? "Leaderboard photo must be 5 MB or smaller."
+        : "Image must be 3 MB or smaller.")
       : err.message;
+
     return res.status(400).json({ error: message });
   }
-  res.status(err.status || 500).json({ error: err.message || "Something went wrong." });
+
+  res.status(err.status || 500).json({
+    error: err.message || "Something went wrong."
+  });
 });
 
-// Vercel deployment
-export default app;
-
-// Local development
-if (process.env.NODE_ENV !== "production") {
-  app.listen(PORT, () => {
-    console.log(`Vocal 6 Tournament running at http://localhost:${PORT}`);
-
-    if (adminPassword === "ChangeThisPassword123!") {
-      console.warn("Change the default admin password in .env");
-    }
-  });
+// LOCAL DEVELOPMENT
+if (!isProduction) {
+  initializeDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Vocal 6 Tournament running at http://localhost:${PORT}`);
+      });
+    })
+    .catch(error => {
+      console.error("Database initialization failed:", error);
+      process.exit(1);
+    });
 }
+
+export default app;

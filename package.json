@@ -12,14 +12,17 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^3.0.2",
     "better-sqlite3": "^12.11.1",
+    "connect-pg-simple": "^10.0.0",
     "connect-sqlite3": "^0.9.15",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "express-session": "^1.18.2",
     "helmet": "^8.1.0",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "pg": "^8.23.1"
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true,

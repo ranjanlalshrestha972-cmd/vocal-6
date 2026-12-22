@@ -1,6 +1,24 @@
+# Dependencies
 node_modules/
+
+# Environment secrets
 .env
+.env.*
+!.env.example
+
+# Local data
 data/
+*.sqlite
+*.db
+
+# Uploads
 public/uploads/*
 !public/uploads/.gitkeep
+
+# Logs
 *.log
+npm-debug.log*
+
+# System files
+.DS_Store
+Thumbs.db
