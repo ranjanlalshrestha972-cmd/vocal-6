@@ -224,15 +224,15 @@ app.post("/api/register", upload.single("paymentScreenshot"), (req, res) => {
   try { players = JSON.parse(body.players || "[]"); } catch { players = []; }
   players = Array.isArray(players)
     ? players.slice(0, 5).map(p => {
-        if (p && typeof p === "object") {
-          return {
-            name: clean(p.name, 70),
-            ign: clean(p.ign, 70),
-            uid: clean(p.uid, 70)
-          };
-        }
-        return { name: "", ign: "", uid: "" };
-      })
+      if (p && typeof p === "object") {
+        return {
+          name: clean(p.name, 70),
+          ign: clean(p.ign, 70),
+          uid: clean(p.uid, 70)
+        };
+      }
+      return { name: "", ign: "", uid: "" };
+    })
     : [];
 
   if (!teamName || !managerName || !phone || !transactionRef) {
@@ -443,9 +443,16 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || "Something went wrong." });
 });
 
-app.listen(PORT, () => {
-  console.log(`Vocal 6 Tournament running at http://localhost:${PORT}`);
-  if (!isProduction && adminPassword === "ChangeThisPassword123!") {
-    console.warn("Change the default admin password in .env before sharing or deploying this app.");
-  }
-});
+// Vercel deployment
+export default app;
+
+// Local development
+if (process.env.NODE_ENV !== "production") {
+  app.listen(PORT, () => {
+    console.log(`Vocal 6 Tournament running at http://localhost:${PORT}`);
+
+    if (adminPassword === "ChangeThisPassword123!") {
+      console.warn("Change the default admin password in .env");
+    }
+  });
+}
