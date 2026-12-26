@@ -248,13 +248,19 @@ async function initializeDatabase() {
     "SELECT id FROM v6.admins WHERE username=$1",
     [adminUsername]
   );
-
   if (existingAdmin.rowCount === 0) {
     const hash = await bcrypt.hash(adminPassword, 12);
 
     await pool.query(
       "INSERT INTO v6.admins (username, password_hash) VALUES ($1, $2)",
       [adminUsername, hash]
+    );
+  } else {
+    const hash = await bcrypt.hash(adminPassword, 12);
+
+    await pool.query(
+      "UPDATE v6.admins SET password_hash=$1 WHERE username=$2",
+      [hash, adminUsername]
     );
   }
 
