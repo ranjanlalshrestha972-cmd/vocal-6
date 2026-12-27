@@ -3021,6 +3021,56 @@ html.v6-intro-active body {
     color: #e9d8ff;
     font-variant-numeric: tabular-nums;
 }
+.v6-preloader[hidden] {
+    display: none !important;
+}
+
+/* Non-blocking degraded-mode notice shown only if initialization fails or times out */
+.v6-init-notice {
+    position: fixed;
+    left: 50%;
+    bottom: 86px;
+    transform: translateX(-50%);
+    z-index: 9000;
+    width: min(520px, calc(100vw - 28px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(192, 132, 252, 0.5);
+    border-radius: 12px;
+    background: rgba(15, 10, 30, 0.96);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    color: #e9d8ff;
+    font: 600 12px/1.45 var(--font);
+}
+.v6-init-notice-text {
+    flex: 1;
+}
+.v6-init-notice button,
+.v6-inline-retry {
+    flex: none;
+    cursor: pointer;
+    border-radius: 8px;
+    font: 800 10px/1 var(--font);
+    letter-spacing: 0.8px;
+    padding: 9px 11px;
+}
+.v6-init-notice-retry,
+.v6-inline-retry {
+    border: 1px solid rgba(40, 217, 242, 0.6);
+    background: rgba(40, 217, 242, 0.14);
+    color: #9df0ff;
+}
+.v6-init-notice-retry:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.v6-init-notice-close {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #c4b2e6;
+}
 
 @keyframes v6LogoIn {
     to { opacity: 1; transform: scale(1); }

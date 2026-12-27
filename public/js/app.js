@@ -26,10 +26,22 @@ $("#paymentQr").addEventListener("error", () => {
 });
 
 async function api(url, options = {}) {
-  const response = await fetch(url, options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed.");
-  return data;
+  const { timeoutMs = 15000, ...fetchOptions } = options;
+  const controller = new AbortController();
+  const timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const response = await fetch(url, { ...fetchOptions, signal: controller.signal });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    return data;
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      throw new Error("The request timed out. Check your connection and try again.");
+    }
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 function videoId(url) {
   try {
@@ -47,7 +59,7 @@ function renderTournaments() {
   }
   grid.innerHTML = appData.tournaments.map(t => `
     <article class="tournament-card" data-game="${safe(t.game)}">
-      <div class="game-label">${safe(t.game.toUpperCase())} / V6-${String(t.id).padStart(3, "0")}</div>
+      <div class="game-label">${safe(String(t.game || "").toUpperCase())} / V6-${String(t.id).padStart(3, "0")}</div>
       <h3>${safe(t.title)}</h3><p>${safe(t.description || "Tournament details will be announced soon.")}</p>
       <div class="tournament-meta"><span>ENTRY <b>${money(t.fee)}</b></span><span>TEAMS <b>${t.registration_count}${t.max_teams ? ` / ${t.max_teams}` : ""}</b></span></div>
       <div class="card-bottom"><span class="status-pill ${t.status !== "open" ? "closed" : ""}">${statusLabel(t.status)}</span>
@@ -119,14 +131,40 @@ function renderLeaderboard() {
     $("#leaderboardDialog").showModal();
   }));
 }
-async function loadPublic() {
+async function loadPublic({ timeoutMs = 6000, notify = true } = {}) {
+  const preloader = window.V6Preloader;
   try {
-    appData = await api("/api/public");
+    // Stage 3: the public data request is actually in flight.
+    if (notify && preloader) preloader.setStage(75, "LOADING ARENA DATA");
+    const payload = await api("/api/public", { timeoutMs });
+    if (!payload || typeof payload !== "object") throw new Error("Invalid response from the server.");
+    appData = {
+      tournaments: Array.isArray(payload.tournaments) ? payload.tournaments : [],
+      leaderboard: Array.isArray(payload.leaderboard) ? payload.leaderboard : [],
+      settings: payload.settings && typeof payload.settings === "object" ? payload.settings : {}
+    };
+    // Stage 4: data received, content is about to be rendered.
+    if (notify && preloader) preloader.setStage(90, "RENDERING ARENA");
     $("#announcement").textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
     renderTournaments(); renderSocial(); renderVideos(); renderLeaderboard();
     setPaymentQr(appData.settings.payment_qr);
+    if (notify && preloader) preloader.complete({ ok: true });
+    return { ok: true };
   } catch (error) {
-    $("#tournamentGrid").innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
+    const message = (error && error.message) || "Unable to load live V6 data.";
+    const grid = $("#tournamentGrid");
+    if (grid) {
+      grid.innerHTML = `<div class="loading-card">${safe(message)} <button type="button" class="v6-inline-retry" id="v6InlineRetry">Retry</button></div>`;
+      const retry = $("#v6InlineRetry");
+      if (retry) retry.addEventListener("click", () => loadPublic({ timeoutMs: 10000 }));
+    }
+    if (notify && preloader) {
+      preloader.complete({
+        degraded: true,
+        message: `${message} You can still explore the site while V6 services recover.`
+      });
+    }
+    return { ok: false, error: message };
   }
 }
 function getTournamentSlots(tournament) {
@@ -263,8 +301,26 @@ $("#statusForm").addEventListener("submit", async e => {
     result.innerHTML = `<div class="status-result"><div class="status-line"><span>TOURNAMENT</span><b>${safe(d.tournament)}</b></div><div class="status-line"><span>TEAM</span><b>${safe(d.team_name)}</b></div><div class="status-line"><span>GAME</span><b>${safe(d.game)}</b></div><div class="status-line"><span>PAYMENT</span><b class="status-value">${safe(d.payment_status)}</b></div>${d.admin_note ? `<p>${safe(d.admin_note)}</p>` : ""}</div>`;
   } catch (error) { result.textContent = error.message; }
 });
-$("#menuButton").addEventListener("click", () => $("nav").classList.toggle("open"));
-$("#year").textContent = new Date().getFullYear();
-const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold: .08 });
-$$(".reveal").forEach(el => observer.observe(el));
-loadPublic();
+function initApp() {
+  try {
+    $("#menuButton").addEventListener("click", () => $("nav").classList.toggle("open"));
+    $("#year").textContent = new Date().getFullYear();
+    if (typeof IntersectionObserver !== "undefined") {
+      const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold: .08 });
+      $$(".reveal").forEach(el => observer.observe(el));
+    }
+    // Stage 2: essential UI bindings completed without throwing.
+    if (window.V6Preloader) window.V6Preloader.setStage(50, "UI INITIALIZED");
+    loadPublic();
+  } catch (error) {
+    const message = (error && error.message) || "unknown error";
+    if (window.V6Preloader) {
+      window.V6Preloader.fail(`V6 interface initialization failed: ${message}. Please refresh or retry.`);
+    }
+    const grid = $("#tournamentGrid");
+    if (grid) grid.innerHTML = `<div class="loading-card">Unable to initialize the arena: ${safe(message)}</div>`;
+  }
+}
+
+window.V6App = { loadPublic, api };
+initApp();

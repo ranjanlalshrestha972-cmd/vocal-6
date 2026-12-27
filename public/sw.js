@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v6-shell-v1";
+const CACHE_VERSION = "v6-shell-v2";
 const PRECACHE_ASSETS = [
   "/",
   "/css/style.css",
