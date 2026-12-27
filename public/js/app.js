@@ -5,8 +5,8 @@ let chosenTournament = null;
 const DEFAULT_PAYMENT_QR = "/Screenshot%202026-12-13%20203948.png";
 
 const money = n => `NPR ${Number(n || 0).toLocaleString("en-IN")}`;
-const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const statusLabel = s => ({ open:"REGISTRATION OPEN",closed:"REGISTRATION CLOSED",completed:"COMPLETED",draft:"DRAFT" }[s] || s);
+const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const statusLabel = s => ({ open: "REGISTRATION OPEN", closed: "REGISTRATION CLOSED", completed: "COMPLETED", draft: "DRAFT" }[s] || s);
 
 function setPaymentQr(src) {
   const image = $("#paymentQr");
@@ -36,7 +36,7 @@ function videoId(url) {
     const u = new URL(url);
     if (u.hostname.includes("youtu.be")) return u.pathname.slice(1);
     if (u.hostname.includes("youtube.com")) return u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop();
-  } catch {}
+  } catch { }
   return "";
 }
 function renderTournaments() {
@@ -47,7 +47,7 @@ function renderTournaments() {
   }
   grid.innerHTML = appData.tournaments.map(t => `
     <article class="tournament-card" data-game="${safe(t.game)}">
-      <div class="game-label">${safe(t.game.toUpperCase())} / V6-${String(t.id).padStart(3,"0")}</div>
+      <div class="game-label">${safe(t.game.toUpperCase())} / V6-${String(t.id).padStart(3, "0")}</div>
       <h3>${safe(t.title)}</h3><p>${safe(t.description || "Tournament details will be announced soon.")}</p>
       <div class="tournament-meta"><span>ENTRY <b>${money(t.fee)}</b></span><span>TEAMS <b>${t.registration_count}${t.max_teams ? ` / ${t.max_teams}` : ""}</b></span></div>
       <div class="card-bottom"><span class="status-pill ${t.status !== "open" ? "closed" : ""}">${statusLabel(t.status)}</span>
@@ -57,9 +57,9 @@ function renderTournaments() {
 }
 function renderSocial() {
   const s = appData.settings;
-  const links = [["INSTAGRAM",s.instagram_url],["TIKTOK",s.tiktok_url],["YOUTUBE",s.youtube_url]];
-  $("#socialLinks").innerHTML = links.map(([name,url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
-  $("#gateLinks").innerHTML = links.map(([name,url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+  const links = [["INSTAGRAM", s.instagram_url], ["TIKTOK", s.tiktok_url], ["YOUTUBE", s.youtube_url]];
+  $("#socialLinks").innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+  $("#gateLinks").innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
 }
 function renderVideos() {
   const items = appData.tournaments.filter(t => t.youtube_url);
@@ -130,8 +130,14 @@ async function loadPublic() {
   }
 }
 function openRegistration(id) {
-  chosenTournament = appData.tournaments.find(t => t.id === id);
-  if (!chosenTournament) return;
+  chosenTournament = appData.tournaments.find(
+    t => String(t.id) === String(id)
+  );
+
+  if (!chosenTournament) {
+    alert("Tournament not found. Please refresh the page.");
+    return;
+  }
   $("#selectedTournament").textContent = `${chosenTournament.title}  /  ${chosenTournament.game}`;
   $("#tournamentId").value = id;
   $("#feeAmount").textContent = money(chosenTournament.fee);
@@ -144,16 +150,16 @@ function openRegistration(id) {
   $("#registerDialog").showModal();
 }
 $("#socialConfirm").addEventListener("change", e => { $("#teamFields").disabled = !e.target.checked; });
-$("#playerFields").innerHTML = Array.from({length:5},(_,i)=>`
+$("#playerFields").innerHTML = Array.from({ length: 5 }, (_, i) => `
   <div class="player-card">
     <div class="player-card-head">
-      <span>${String(i+1).padStart(2,"0")}</span>
-      <strong>PLAYER ${i+1}</strong>
+      <span>${String(i + 1).padStart(2, "0")}</span>
+      <strong>PLAYER ${i + 1}</strong>
     </div>
     <div class="player-card-fields">
-      <label class="player-sub-field"><span>NAME *</span><input name="player${i+1}Name" required maxlength="70" placeholder="Full name"></label>
-      <label class="player-sub-field"><span>IGN *</span><input name="player${i+1}Ign" required maxlength="70" placeholder="In-game name"></label>
-      <label class="player-sub-field"><span>UID *</span><input name="player${i+1}Uid" required maxlength="70" placeholder="In-game UID"></label>
+      <label class="player-sub-field"><span>NAME *</span><input name="player${i + 1}Name" required maxlength="70" placeholder="Full name"></label>
+      <label class="player-sub-field"><span>IGN *</span><input name="player${i + 1}Ign" required maxlength="70" placeholder="In-game name"></label>
+      <label class="player-sub-field"><span>UID *</span><input name="player${i + 1}Uid" required maxlength="70" placeholder="In-game UID"></label>
     </div>
   </div>`).join("");
 
@@ -165,13 +171,13 @@ $("#registrationForm").addEventListener("submit", async e => {
   message.className = "form-message";
   const data = new FormData(form);
   data.set("socialConfirmed", $("#socialConfirm").checked ? "true" : "false");
-  data.set("players", JSON.stringify([1,2,3,4,5].map(i => ({
+  data.set("players", JSON.stringify([1, 2, 3, 4, 5].map(i => ({
     name: data.get(`player${i}Name`),
     ign: data.get(`player${i}Ign`),
     uid: data.get(`player${i}Uid`)
   }))));
   try {
-    const result = await api("/api/register", { method:"POST", body:data });
+    const result = await api("/api/register", { method: "POST", body: data });
     $("#registerDialog").close();
     $("#successCode").textContent = result.registrationCode;
     $("#successDialog").showModal();
@@ -200,6 +206,6 @@ $("#statusForm").addEventListener("submit", async e => {
 });
 $("#menuButton").addEventListener("click", () => $("nav").classList.toggle("open"));
 $("#year").textContent = new Date().getFullYear();
-const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold:.08 });
+const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold: .08 });
 $$(".reveal").forEach(el => observer.observe(el));
 loadPublic();
