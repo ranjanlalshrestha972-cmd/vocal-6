@@ -192,6 +192,69 @@ async function getSettings() {
   );
 }
 
+const MIN_PLAYER_SLOTS = 1;
+const MAX_PLAYER_SLOTS = 20;
+
+function defaultPlayerSlots(game) {
+  const count = game === "eFootball" ? 1 : game === "Free Fire" ? 4 : 5;
+  return Array.from({ length: count }, (_, i) => ({
+    label: `Player ${i + 1}`,
+    ign: true,
+    uid: true
+  }));
+}
+
+function normalizePlayerSlots(raw, fallbackGame = "Mobile Legends") {
+  let list = raw;
+  if (typeof list === "string") {
+    try { list = JSON.parse(list); } catch { list = []; }
+  }
+  if (!Array.isArray(list)) return defaultPlayerSlots(fallbackGame);
+  const cleaned = list
+    .slice(0, MAX_PLAYER_SLOTS)
+    .map((item, idx) => {
+      if (typeof item === "string") {
+        const label = clean(item, 70);
+        return label ? { label, ign: true, uid: true } : null;
+      }
+      if (!item || typeof item !== "object") return null;
+      const label = clean(item.label, 70) || `Player ${idx + 1}`;
+      return {
+        label,
+        ign: item.ign === undefined ? true : Boolean(item.ign),
+        uid: item.uid === undefined ? true : Boolean(item.uid)
+      };
+    })
+    .filter(Boolean);
+  return cleaned.length >= MIN_PLAYER_SLOTS ? cleaned : defaultPlayerSlots(fallbackGame);
+}
+
+function validatePlayerSlotsInput(raw) {
+  if (!Array.isArray(raw)) {
+    return { error: "Player slots must be a list." };
+  }
+  if (raw.length < MIN_PLAYER_SLOTS || raw.length > MAX_PLAYER_SLOTS) {
+    return { error: `Player slots count must be between ${MIN_PLAYER_SLOTS} and ${MAX_PLAYER_SLOTS}.` };
+  }
+  const slots = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (!item || typeof item !== "object") {
+      return { error: `Invalid player slot at position ${i + 1}.` };
+    }
+    const label = clean(item.label, 70);
+    if (!label) {
+      return { error: `Enter a label for slot #${i + 1}.` };
+    }
+    slots.push({
+      label,
+      ign: Boolean(item.ign),
+      uid: Boolean(item.uid)
+    });
+  }
+  return { slots };
+}
+
 async function publicTournament(row) {
   const count = await pool.query(
     "SELECT COUNT(*)::int AS n FROM v6.registrations WHERE tournament_id=$1",
@@ -200,6 +263,7 @@ async function publicTournament(row) {
 
   return {
     ...row,
+    player_slots: normalizePlayerSlots(row.player_slots_json, row.game),
     registration_count: count.rows[0].n
   };
 }
@@ -212,6 +276,23 @@ async function initializeDatabase() {
       (SELECT COUNT(*) FROM v6.tournaments) AS tournaments,
       (SELECT COUNT(*) FROM v6.registrations) AS registrations
   `);
+
+  // Add per-tournament player slots column safely without altering existing data.
+  await pool.query(`
+    ALTER TABLE v6.tournaments
+    ADD COLUMN IF NOT EXISTS player_slots_json jsonb NOT NULL DEFAULT '[]'::jsonb
+  `);
+
+  const emptySlotRows = await pool.query(
+    `SELECT id, game FROM v6.tournaments
+     WHERE player_slots_json IS NULL OR jsonb_array_length(player_slots_json) = 0`
+  );
+  for (const row of emptySlotRows.rows) {
+    await pool.query(
+      "UPDATE v6.tournaments SET player_slots_json=$1::jsonb WHERE id=$2",
+      [JSON.stringify(defaultPlayerSlots(row.game)), row.id]
+    );
+  }
 
   for (const rank of [1, 2, 3]) {
     await pool.query(
@@ -359,21 +440,14 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
   const socialConfirmed =
     body.socialConfirmed === "on" || body.socialConfirmed === "true";
 
-  let players;
+  const configuredSlots = normalizePlayerSlots(tournament.player_slots_json, tournament.game);
+  let submittedPlayers;
 
   try {
-    players = JSON.parse(body.players || "[]");
+    submittedPlayers = JSON.parse(body.players || "[]");
   } catch {
-    players = [];
+    submittedPlayers = [];
   }
-
-  players = Array.isArray(players)
-    ? players.slice(0, 5).map(player => ({
-      name: clean(player?.name, 70),
-      ign: clean(player?.ign, 70),
-      uid: clean(player?.uid, 70)
-    }))
-    : [];
 
   if (!teamName || !managerName || !phone || !transactionRef) {
     return res.status(400).json({
@@ -391,10 +465,33 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
     });
   }
 
-  if (players.length !== 5 || players.some(p => !p.name || !p.ign || !p.uid)) {
+  if (!Array.isArray(submittedPlayers) || submittedPlayers.length !== configuredSlots.length) {
     return res.status(400).json({
-      error: "Enter Name, IGN, and UID for all five players."
+      error: `Please complete all ${configuredSlots.length} player slot(s) for this tournament.`
     });
+  }
+
+  const players = [];
+  for (let i = 0; i < configuredSlots.length; i++) {
+    const slot = configuredSlots[i];
+    const entry = submittedPlayers[i] && typeof submittedPlayers[i] === "object"
+      ? submittedPlayers[i]
+      : {};
+    const name = clean(entry.name, 70);
+    const ign = slot.ign ? clean(entry.ign, 70) : "";
+    const uid = slot.uid ? clean(entry.uid, 70) : "";
+
+    if (!name) {
+      return res.status(400).json({ error: `Enter ${slot.label}.` });
+    }
+    if (slot.ign && !ign) {
+      return res.status(400).json({ error: `Enter In Game Name (IGN) for ${slot.label}.` });
+    }
+    if (slot.uid && !uid) {
+      return res.status(400).json({ error: `Enter UID for ${slot.label}.` });
+    }
+
+    players.push({ label: slot.label, name, ign, uid });
   }
 
   const client = await pool.connect();
@@ -601,11 +698,22 @@ app.post("/api/admin/tournaments", requireAdmin, async (req, res) => {
     });
   }
 
+  let playerSlots;
+  if (req.body.playerSlots !== undefined) {
+    const validated = validatePlayerSlotsInput(req.body.playerSlots);
+    if (validated.error) {
+      return res.status(400).json({ error: validated.error });
+    }
+    playerSlots = validated.slots;
+  } else {
+    playerSlots = defaultPlayerSlots(game);
+  }
+
   const result = await pool.query(
     `INSERT INTO v6.tournaments
-     (title,game,description,fee,status,start_date,max_teams)
-     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-    [title, game, description, fee, status, startDate, maxTeams]
+     (title,game,description,fee,status,start_date,max_teams,player_slots_json)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb) RETURNING id`,
+    [title, game, description, fee, status, startDate, maxTeams, JSON.stringify(playerSlots)]
   );
 
   res.status(201).json({
@@ -637,9 +745,23 @@ app.patch("/api/admin/tournaments/:id", requireAdmin, async (req, res) => {
     return res.status(404).json({ error: "Tournament not found." });
   }
 
+  let nextSlots = current.rows[0].player_slots_json;
+  if (req.body.playerSlots !== undefined) {
+    const validated = validatePlayerSlotsInput(req.body.playerSlots);
+    if (validated.error) {
+      return res.status(400).json({ error: validated.error });
+    }
+    nextSlots = validated.slots;
+  }
+
   await pool.query(
-    "UPDATE v6.tournaments SET status=$1,youtube_url=$2 WHERE id=$3",
-    [status || current.rows[0].status, youtube || current.rows[0].youtube_url, id]
+    "UPDATE v6.tournaments SET status=$1,youtube_url=$2,player_slots_json=$3::jsonb WHERE id=$4",
+    [
+      status || current.rows[0].status,
+      youtube || current.rows[0].youtube_url,
+      JSON.stringify(normalizePlayerSlots(nextSlots, current.rows[0].game)),
+      id
+    ]
   );
 
   res.json({ message: "Tournament updated." });

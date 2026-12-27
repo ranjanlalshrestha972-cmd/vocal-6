@@ -129,6 +129,56 @@ async function loadPublic() {
     $("#tournamentGrid").innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
   }
 }
+function getTournamentSlots(tournament) {
+  if (tournament && Array.isArray(tournament.player_slots) && tournament.player_slots.length) {
+    return tournament.player_slots.map((s, i) => ({
+      label: String(s?.label || `Player ${i + 1}`),
+      ign: s?.ign === undefined ? true : Boolean(s.ign),
+      uid: s?.uid === undefined ? true : Boolean(s.uid)
+    }));
+  }
+  const game = tournament?.game;
+  const count = game === "eFootball" ? 1 : game === "Free Fire" ? 4 : 5;
+  return Array.from({ length: count }, (_, i) => ({
+    label: `Player ${i + 1}`,
+    ign: true,
+    uid: true
+  }));
+}
+
+function renderPlayerFields(tournament) {
+  const slots = getTournamentSlots(tournament);
+  const grid = $("#playerFields");
+  grid.classList.toggle("single-player", slots.length === 1);
+  grid.innerHTML = slots.map((slot, i) => {
+    const label = safe(slot.label);
+    const num = String(i + 1).padStart(2, "0");
+    if (!slot.ign && !slot.uid) {
+      return `
+      <div class="player-card player-card-simple">
+        <div class="player-card-fields">
+          <label class="player-sub-field">
+            <span>${num} · ${label.toUpperCase()} *</span>
+            <input name="player${i}Name" required maxlength="70" placeholder="Enter ${label}">
+          </label>
+        </div>
+      </div>`;
+    }
+    return `
+    <div class="player-card">
+      <div class="player-card-head">
+        <span>${num}</span>
+        <strong>${label.toUpperCase()}</strong>
+      </div>
+      <div class="player-card-fields">
+        <label class="player-sub-field"><span>NAME *</span><input name="player${i}Name" required maxlength="70" placeholder="Full name"></label>
+        ${slot.ign ? `<label class="player-sub-field"><span>IGN *</span><input name="player${i}Ign" required maxlength="70" placeholder="In-game name"></label>` : ""}
+        ${slot.uid ? `<label class="player-sub-field"><span>UID *</span><input name="player${i}Uid" required maxlength="70" placeholder="In-game UID"></label>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
 function openRegistration(id) {
   chosenTournament = appData.tournaments.find(
     t => String(t.id) === String(id)
@@ -146,36 +196,45 @@ function openRegistration(id) {
   $("#teamFields").disabled = true;
   $("#registrationForm").reset();
   $("#tournamentId").value = id;
+  renderPlayerFields(chosenTournament);
   $("#formMessage").textContent = "";
   $("#registerDialog").showModal();
 }
 $("#socialConfirm").addEventListener("change", e => { $("#teamFields").disabled = !e.target.checked; });
-$("#playerFields").innerHTML = Array.from({ length: 5 }, (_, i) => `
-  <div class="player-card">
-    <div class="player-card-head">
-      <span>${String(i + 1).padStart(2, "0")}</span>
-      <strong>PLAYER ${i + 1}</strong>
-    </div>
-    <div class="player-card-fields">
-      <label class="player-sub-field"><span>NAME *</span><input name="player${i + 1}Name" required maxlength="70" placeholder="Full name"></label>
-      <label class="player-sub-field"><span>IGN *</span><input name="player${i + 1}Ign" required maxlength="70" placeholder="In-game name"></label>
-      <label class="player-sub-field"><span>UID *</span><input name="player${i + 1}Uid" required maxlength="70" placeholder="In-game UID"></label>
-    </div>
-  </div>`).join("");
 
 $("#registrationForm").addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget;
   const message = $("#formMessage");
+  const slots = getTournamentSlots(chosenTournament);
+  const data = new FormData(form);
+  const players = [];
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    const name = String(data.get(`player${i}Name`) || "").trim();
+    const ign = slot.ign ? String(data.get(`player${i}Ign`) || "").trim() : "";
+    const uid = slot.uid ? String(data.get(`player${i}Uid`) || "").trim() : "";
+    if (!name) {
+      message.textContent = `Enter ${slot.label}.`;
+      message.className = "form-message";
+      return;
+    }
+    if (slot.ign && !ign) {
+      message.textContent = `Enter In Game Name (IGN) for ${slot.label}.`;
+      message.className = "form-message";
+      return;
+    }
+    if (slot.uid && !uid) {
+      message.textContent = `Enter UID for ${slot.label}.`;
+      message.className = "form-message";
+      return;
+    }
+    players.push({ label: slot.label, name, ign, uid });
+  }
   message.textContent = "Submitting registration...";
   message.className = "form-message";
-  const data = new FormData(form);
   data.set("socialConfirmed", $("#socialConfirm").checked ? "true" : "false");
-  data.set("players", JSON.stringify([1, 2, 3, 4, 5].map(i => ({
-    name: data.get(`player${i}Name`),
-    ign: data.get(`player${i}Ign`),
-    uid: data.get(`player${i}Uid`)
-  }))));
+  data.set("players", JSON.stringify(players));
   try {
     const result = await api("/api/register", { method: "POST", body: data });
     $("#registerDialog").close();
