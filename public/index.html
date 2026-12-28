@@ -28,6 +28,8 @@
 
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
+    <script src="/js/bottom-nav.js" defer></script>
+    <script src="/js/notifications.js" defer></script>
 </head>
 
 <body class="v6-home">
@@ -213,6 +215,12 @@
                     </a>
                     <a class="btn btn-quiet" href="#watch">
                         ▶ &nbsp; Watch matches
+                    </a>
+                    <a class="btn btn-discord" data-v6-link="discord" target="_blank" rel="noopener noreferrer">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                        </svg>
+                        Join Discord
                     </a>
                 </div>
             </div>
@@ -440,6 +448,50 @@
             </div>
         </section>
 
+        <!-- Notification settings (user-initiated only) -->
+        <section class="v6-notify-section wrap" id="notifySection" hidden>
+            <div class="v6-notify-card">
+                <div>
+                    <div class="eyebrow">V6 / ALERTS</div>
+                    <h3>GET TOURNAMENT ALERTS</h3>
+                    <p class="muted">
+                        Turn on notifications to hear first when new tournaments drop, registration opens,
+                        and important match updates are posted. We never send spam.
+                    </p>
+                </div>
+
+                <div class="v6-notify-body">
+                    <input id="notifyCode" class="v6-notify-code" maxlength="30"
+                        placeholder="Your V6 registration code (V6-XXXXXXXX)" autocomplete="off">
+                    <div class="v6-notify-actions">
+                        <button type="button" class="btn btn-primary" id="notifyEnableBtn">
+                            Enable Notifications
+                        </button>
+                        <button type="button" class="btn btn-quiet" id="notifyDisableBtn" hidden>
+                            Disable Notifications
+                        </button>
+                        <button type="button" class="mini-button" id="notifyMuteBtn" hidden>
+                            Mute Notifications
+                        </button>
+                        <button type="button" class="mini-button approve" id="notifyUnmuteBtn" hidden>
+                            Unmute Notifications
+                        </button>
+                        <button type="button" class="mini-button" id="notifyDismissBtn">
+                            Not now
+                        </button>
+                    </div>
+                    <div class="v6-notify-prefs" id="notifyPrefs" hidden>
+                        <label><input type="checkbox" data-notify-pref="newTournaments" checked> New tournaments</label>
+                        <label><input type="checkbox" data-notify-pref="registrationOpening" checked> Registration opening</label>
+                        <label><input type="checkbox" data-notify-pref="announcements" checked> Important announcements</label>
+                        <label><input type="checkbox" data-notify-pref="tournamentUpdates" checked> Tournament updates</label>
+                        <button type="button" class="mini-button approve" id="notifySavePrefsBtn">Save preferences</button>
+                    </div>
+                    <p id="notifyStatus" class="v6-notify-status" role="status"></p>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Footer -->
@@ -456,7 +508,18 @@
             © <span id="year"></span> VOCAL 6 TOURNAMENT. ALL RIGHTS RESERVED.
         </span>
 
-        <a href="/control-room">ADMIN ↗</a>
+        <div class="footer-actions">
+            <a class="footer-app-btn" data-v6-link="app">
+                <svg class="app-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"></path>
+                    <path d="M7 10l5 5 5-5"></path>
+                    <path d="M4 20h16"></path>
+                </svg>
+                Download App
+            </a>
+            <a class="footer-admin-link" href="/control-room">ADMIN ↗</a>
+        </div>
     </footer>
 
     <!-- Team registration -->
@@ -472,6 +535,31 @@
 
         <div class="modal-scroll">
             <div class="selected-tournament" id="selectedTournament"></div>
+
+            <div class="v6-reg-notify-gate" id="regNotifyGate">
+                <div class="eyebrow">REQUIRED / TOURNAMENT ALERTS</div>
+                <h3>ENABLE NOTIFICATIONS TO REGISTER</h3>
+                <p>
+                    Please allow notifications to receive important tournament updates.
+                    Vocal 6 sends registration opening, payment and match alerts straight to your device.
+                    Enable notifications once to continue. You can mute alerts later without losing your registration.
+                </p>
+                <div class="v6-reg-notify-controls">
+                    <button type="button" class="btn btn-primary" id="regNotifyEnableBtn">
+                        Enable Notifications
+                    </button>
+                    <button type="button" class="btn btn-quiet" id="regNotifyRetryBtn" hidden>
+                        Retry Permission
+                    </button>
+                    <button type="button" class="mini-button" id="regNotifyMuteBtn" hidden>
+                        Mute Notifications
+                    </button>
+                    <button type="button" class="mini-button approve" id="regNotifyUnmuteBtn" hidden>
+                        Unmute Notifications
+                    </button>
+                </div>
+                <p id="regNotifyMessage" class="v6-notify-status" role="status"></p>
+            </div>
 
             <div class="social-gate">
                 <h3>BEFORE YOU REGISTER</h3>
@@ -592,10 +680,14 @@
         <p class="muted">
             Keep this code safe. You'll need it to check your registration status.
         </p>
+        <p class="success-notification-note" id="successNotificationNote" role="status"></p>
 
         <button class="btn btn-primary" id="copyCode">
             COPY REGISTRATION CODE
         </button>
+        <a class="text-button" href="/check-registration.html">
+            CHECK REGISTRATION STATUS ↗
+        </a>
 
         <button class="text-button" data-close-success>
             Back to the website
@@ -644,9 +736,9 @@
         </div>
     </dialog>
 
-    <button class="status-fab" id="statusButton" type="button">
+    <a class="status-fab" id="statusButton" href="/check-registration.html">
         CHECK MY REGISTRATION ↗
-    </button>
+    </a>
 
     <!-- Mobile App Bottom Navigation -->
     <nav class="mobile-bottom-nav" aria-label="Quick navigation">
@@ -686,14 +778,14 @@
             </svg>
             <span>Watch</span>
         </a>
-        <button type="button" id="bottomStatusBtn" data-nav="how" aria-label="How it works and registration status">
+        <a href="/check-registration.html" id="bottomStatusBtn" data-nav="status" aria-label="Check my registration">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>Status</span>
-        </button>
+            <span>Check Registration</span>
+        </a>
     </nav>
 
 </body>

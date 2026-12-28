@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080711">
+    <title>Check My Registration | Vocal 6 Tournament</title>
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=2">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/bottom-nav.js" defer></script>
+    <script src="/js/check-registration.js" defer></script>
+</head>
+
+<body class="v6-home">
+
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="Vocal 6 Tournament home">
+            <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
+            <span>
+                VOCAL 6
+                <small>TOURNAMENT SERIES</small>
+            </span>
+        </a>
+        <div class="admin-top-actions">
+            <a href="/">← BACK TO WEBSITE</a>
+        </div>
+    </header>
+
+    <main class="wrap v6-check-page">
+        <section class="v6-check-panel" aria-labelledby="checkHeading">
+            <img class="v6-check-logo" src="/icons/v6-logo.svg" alt="Vocal 6">
+            <div class="eyebrow">VOCAL 6 / PARTICIPANT PORTAL</div>
+            <h1 id="checkHeading">CHECK YOUR <span>REGISTRATION</span></h1>
+            <p class="muted v6-check-intro">
+                Enter the unique registration code you received after successfully submitting your team entry.
+            </p>
+
+            <form id="checkForm" class="v6-check-form">
+                <label for="checkCode">REGISTRATION CODE</label>
+                <input id="checkCode" required maxlength="30" placeholder="V6-XXXXXXXX"
+                    autocomplete="off" spellcheck="false">
+                <button type="submit" class="btn btn-primary">CHECK REGISTRATION <b>↗</b></button>
+            </form>
+
+            <div id="checkMessage" class="form-message" role="status"></div>
+        </section>
+        <section id="checkResult" class="v6-check-result" hidden aria-live="polite"></section>
+    </main>
+
+    <footer class="footer wrap">
+        <a class="brand" href="/">
+            <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
+            <span>
+                VOCAL 6
+                <small>TOURNAMENT SERIES</small>
+            </span>
+        </a>
+        <span>© <span id="year"></span> VOCAL 6 TOURNAMENT. ALL RIGHTS RESERVED.</span>
+        <a href="/control-room">ADMIN ↗</a>
+    </footer>
+
+    <!-- Shared Mobile App Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+        <span class="bottom-nav-indicator" id="bottomNavIndicator" aria-hidden="true"></span>
+        <a href="/" data-nav="home">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 10v10h14V10"></path>
+            </svg>
+            <span>Home</span>
+        </a>
+        <a href="/#tournaments" data-nav="tournaments">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path>
+                <path d="M18 9h2a2 2 0 0 0 2-2V5h-4"></path>
+                <path d="M6 5h12v6a6 6 0 0 1-12 0V5z"></path>
+                <path d="M12 17v4"></path>
+                <path d="M8 21h8"></path>
+            </svg>
+            <span>Events</span>
+        </a>
+        <a href="/#players" data-nav="players">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="12" width="5" height="9" rx="1"></rect>
+                <rect x="9.5" y="4" width="5" height="17" rx="1"></rect>
+                <rect x="16" y="8" width="5" height="13" rx="1"></rect>
+            </svg>
+            <span>Board</span>
+        </a>
+        <a href="/#watch" data-nav="watch">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <span>Watch</span>
+        </a>
+        <a href="/check-registration.html" id="bottomStatusBtn" data-nav="status" aria-label="Check my registration">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Check Registration</span>
+        </a>
+    </nav>
+
+</body>
+
+</html>

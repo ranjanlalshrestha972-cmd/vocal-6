@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/image-editor.js" defer></script>
   <script src="/js/admin.js" defer></script>
 </head>
 
@@ -254,6 +255,28 @@
 
         <div id="tournamentList" class="admin-list"></div>
 
+        <div class="admin-card" id="pushAdminPanel">
+          <div class="eyebrow">PUSH NOTIFICATIONS</div>
+          <h3>SUBSCRIBED USERS: <span id="pushSubscriberCount">—</span></h3>
+          <p class="muted">Registration-open alerts are sent automatically when you publish or open a tournament.</p>
+          <form id="pushBroadcastForm" class="admin-form-grid">
+            <div class="field full-field">
+              <label>ANNOUNCEMENT TITLE</label>
+              <input name="title" maxlength="120" required placeholder="Tournament announcement">
+            </div>
+            <div class="field full-field">
+              <label>MESSAGE</label>
+              <input name="body" maxlength="240" required placeholder="Write a short update for subscribed players">
+            </div>
+            <div class="field">
+              <label>LINK (OPTIONAL)</label>
+              <input name="url" placeholder="/#tournaments">
+            </div>
+            <button type="submit" class="mini-button approve">SEND ANNOUNCEMENT</button>
+          </form>
+          <div id="pushAdminMessage" class="form-message"></div>
+        </div>
+
       </section>
 
 
@@ -344,6 +367,49 @@
 
   </main>
 
+
+  <!-- Leaderboard image adjustment editor -->
+  <dialog id="imageEditorDialog" class="v6-image-editor" aria-label="Adjust leaderboard image">
+    <div class="v6-editor-head">
+      <div>
+        <div class="eyebrow">IMAGE ADJUSTMENT</div>
+        <h3 id="editorTitle">ADJUST PHOTO</h3>
+      </div>
+      <button type="button" class="mini-button reject" id="editorCloseBtn">CLOSE ✕</button>
+    </div>
+
+    <div class="v6-editor-stage">
+      <canvas id="editorCanvas" width="600" height="600"></canvas>
+    </div>
+
+    <div class="v6-editor-controls">
+      <label>ZOOM <span id="editorZoomValue">1.00×</span>
+        <input id="editorZoom" type="range" min="1" max="4" step="0.02" value="1">
+      </label>
+      <label>HORIZONTAL <span id="editorXValue">0%</span>
+        <input id="editorOffsetX" type="range" min="-1" max="1" step="0.01" value="0">
+      </label>
+      <label>VERTICAL <span id="editorYValue">0%</span>
+        <input id="editorOffsetY" type="range" min="-1" max="1" step="0.01" value="0">
+      </label>
+      <label>CROP SHAPE
+        <select id="editorAspect">
+          <option value="1">Square (1:1)</option>
+          <option value="1.3333">Landscape (4:3)</option>
+          <option value="0.75">Portrait (3:4)</option>
+          <option value="1.7778">Wide (16:9)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="v6-editor-actions">
+      <button type="button" class="mini-button" id="editorZoomOut">− ZOOM OUT</button>
+      <button type="button" class="mini-button" id="editorZoomIn">+ ZOOM IN</button>
+      <button type="button" class="mini-button" id="editorReset">RESET</button>
+      <button type="button" class="mini-button approve" id="editorApply">APPLY ADJUSTMENT ✓</button>
+    </div>
+    <p id="editorMessage" class="form-message"></p>
+  </dialog>
 
   <div id="toast" class="toast" role="status"></div>
 

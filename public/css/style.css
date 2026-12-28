@@ -4184,16 +4184,24 @@ body.drawer-open {
     .mobile-bottom-nav a.active,
     .mobile-bottom-nav button.active {
         color: #e8f4ff;
+        text-shadow: 0 0 12px rgba(124, 236, 255, .35);
     }
 
     .mobile-bottom-nav a.active svg,
     .mobile-bottom-nav button.active svg {
-        color: #4b9cff;
-        filter: drop-shadow(0 0 6px rgba(75, 156, 255, 0.65));
+        color: #bd65ff;
+        filter: drop-shadow(0 0 6px rgba(189, 101, 255, .7))
+            drop-shadow(0 0 11px rgba(40, 217, 242, .35));
     }
 
     .mobile-bottom-nav button {
         color: #d8b8ff;
+    }
+
+    #bottomStatusBtn span {
+        font-size: 7px;
+        letter-spacing: 0;
+        white-space: nowrap;
     }
 
     html {
@@ -4553,4 +4561,604 @@ img.about-shortcut-label {
         width: 38px;
         height: 38px;
     }
+}
+
+/* =========================================================
+   JOIN DISCORD + DOWNLOAD APP
+   ========================================================= */
+
+.v6-hero .hero-actions {
+    flex-wrap: wrap;
+}
+
+.btn-discord {
+    flex-basis: 100%;
+    width: 100%;
+    gap: 10px;
+    background: linear-gradient(105deg, rgba(88, 101, 242, .3), rgba(168, 85, 247, .22));
+    border: 1px solid rgba(140, 150, 255, .55);
+    color: #eef0ff;
+    box-shadow: 0 8px 24px rgba(88, 101, 242, .16);
+}
+
+.btn-discord:hover {
+    border-color: #7cecff;
+    box-shadow: 0 10px 30px rgba(88, 101, 242, .32), 0 0 18px rgba(34, 211, 238, .22);
+}
+
+.btn-discord .btn-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: #a5b4fc;
+}
+
+.footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.footer-actions .footer-admin-link {
+    color: #d0a6ff;
+    transition: color .2s;
+}
+
+.footer-actions .footer-admin-link:hover {
+    color: #7cecff;
+}
+
+.footer-app-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(168, 85, 247, .55);
+    border-radius: 4px;
+    background: linear-gradient(105deg, rgba(138, 43, 226, .28), rgba(34, 211, 238, .12));
+    color: #f2eaff;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+
+.footer-app-btn:hover {
+    transform: translateY(-2px);
+    border-color: #7cecff;
+    box-shadow: 0 8px 22px rgba(168, 85, 247, .3);
+}
+
+.footer-app-btn .app-btn-icon {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
+    color: #7cecff;
+}
+
+.btn-discord[aria-disabled="true"],
+.footer-app-btn[aria-disabled="true"] {
+    opacity: .68;
+    cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+    .v6-hero .hero-actions .btn-discord {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+
+@media (max-width: 430px) {
+    .footer-actions {
+        gap: 12px;
+    }
+
+    .footer-app-btn {
+        min-height: 30px;
+        padding: 0 10px;
+    }
+}
+
+/* =========================================================
+   NOTIFICATION SETTINGS
+   ========================================================= */
+
+.v6-notify-section {
+    padding: 0 0 42px;
+}
+
+.v6-notify-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 28px;
+    padding: 24px 26px;
+    border: 1px solid rgba(168, 85, 247, .3);
+    border-radius: 6px;
+    background: linear-gradient(115deg, rgba(24, 16, 42, .92), rgba(12, 15, 30, .92));
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .28);
+}
+
+.v6-notify-card h3 {
+    margin: 8px 0;
+    font-family: var(--display);
+    font-size: 26px;
+    letter-spacing: .8px;
+}
+
+.v6-notify-card p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.v6-notify-code {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 1px solid rgba(168, 85, 247, .4);
+    border-radius: 4px;
+    background: rgba(8, 7, 17, .8);
+    color: #fff;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.v6-notify-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.v6-notify-actions .btn {
+    min-height: 38px;
+    padding: 0 14px;
+    gap: 8px;
+}
+
+.v6-notify-prefs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(168, 85, 247, .2);
+    font-size: 11px;
+    color: #d7cde9;
+}
+
+.v6-notify-prefs label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.v6-notify-status {
+    margin-top: 10px !important;
+    color: #ffb4c4 !important;
+}
+
+.v6-notify-status.success {
+    color: #7cecff !important;
+}
+
+.v6-reg-notify-gate {
+    padding: 16px 18px;
+    margin: 0 0 18px;
+    border: 1px solid rgba(168, 85, 247, .45);
+    border-radius: 5px;
+    background: linear-gradient(115deg, rgba(30, 18, 52, .9), rgba(11, 16, 30, .9));
+}
+
+.v6-reg-notify-gate h3 {
+    margin: 8px 0;
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: .6px;
+}
+
+.v6-reg-notify-gate p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #c9c0dc;
+}
+
+.v6-reg-notify-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.v6-reg-notify-controls .btn {
+    min-height: 38px;
+    padding: 0 14px;
+}
+
+@media (max-width: 760px) {
+    .v6-notify-card {
+        grid-template-columns: 1fr;
+        padding: 18px;
+        gap: 16px;
+    }
+}
+
+/* =========================================================
+   ADMIN IMAGE ADJUSTMENT EDITOR
+   ========================================================= */
+
+.v6-image-editor {
+    width: min(640px, calc(100% - 24px));
+    max-height: 92vh;
+    overflow: auto;
+    padding: 20px;
+    border: 1px solid #594078;
+    border-radius: 8px;
+    background: #100e1c;
+    color: #f2ecff;
+    box-shadow: 0 24px 90px #000c;
+}
+
+.v6-editor-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.v6-editor-head h3 {
+    margin: 6px 0 0;
+    font-family: var(--display);
+    font-size: 24px;
+}
+
+.v6-editor-stage {
+    display: grid;
+    place-items: center;
+    padding: 10px;
+    border: 1px dashed rgba(168, 85, 247, .45);
+    border-radius: 6px;
+    background: #080711;
+}
+
+#editorCanvas {
+    display: block;
+    width: min(100%, 420px);
+    height: auto;
+    cursor: grab;
+    touch-action: none;
+    border: 1px solid rgba(124, 236, 255, .35);
+}
+
+#editorCanvas:active {
+    cursor: grabbing;
+}
+
+.v6-editor-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin-top: 14px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .8px;
+    color: #c9bde2;
+}
+
+.v6-editor-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.v6-editor-controls span {
+    color: #7cecff;
+}
+
+.v6-editor-controls input[type="range"],
+.v6-editor-controls select {
+    width: 100%;
+    accent-color: #a855f7;
+    min-height: 32px;
+    background: #191329;
+    color: #fff;
+    border: 1px solid #4a3571;
+    border-radius: 4px;
+}
+
+.v6-editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.admin-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.v6-editor-hint {
+    margin-top: 8px !important;
+    font-size: 10px !important;
+    color: #9e96b7 !important;
+}
+
+@media (max-width: 520px) {
+    .v6-editor-controls {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================================
+   PUBLIC CHECK MY REGISTRATION PAGE
+   ========================================================= */
+
+a.status-fab {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none
+}
+
+.v6-check-page {
+    min-height: calc(100vh - 180px);
+    padding: 30px 0 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center
+}
+
+.v6-check-panel {
+    width: min(100%, 500px);
+    padding: 34px 38px;
+    text-align: center;
+    border: 1px solid rgba(168, 85, 247, .25);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(20, 14, 35, .96), rgba(9, 12, 25, .96));
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .35), 0 0 44px rgba(168, 85, 247, .08)
+}
+
+.v6-check-logo {
+    width: 54px;
+    height: 54px;
+    display: block;
+    margin: 0 auto 18px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 14px rgba(168, 85, 247, .55))
+}
+
+.v6-check-page h1 {
+    margin: 10px 0 12px;
+    font-family: var(--display);
+    font-size: clamp(44px, 7vw, 72px);
+    line-height: .95;
+    letter-spacing: -.5px
+}
+
+.v6-check-page h1 span {
+    color: transparent;
+    -webkit-text-stroke: 1.5px #bd65ff
+}
+
+.v6-check-intro {
+    max-width: 560px;
+    font-size: 13px;
+    line-height: 1.8
+}
+
+.v6-check-form {
+    margin-top: 26px
+}
+
+.v6-check-form label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: #c9bde2
+}
+
+.v6-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px
+}
+
+.v6-check-form input {
+    width: 100%;
+    min-height: 45px;
+    padding: 0 14px;
+    border: 1px solid rgba(168, 85, 247, .4);
+    border-radius: 4px;
+    background: #100e1c;
+    color: #fff;
+    font-size: 13px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    text-align: center;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s
+}
+
+.v6-check-form input:focus {
+    border-color: #7cecff;
+    box-shadow: 0 0 0 3px rgba(124, 236, 255, .12), 0 0 24px rgba(168, 85, 247, .18)
+}
+
+.v6-check-form .btn {
+    width: 100%;
+    margin-top: 12px;
+    min-height: 45px
+}
+
+.v6-check-result {
+    margin-top: 24px;
+    max-width: 780px;
+    padding: 22px 24px;
+    border: 1px solid rgba(168, 85, 247, .32);
+    border-radius: 6px;
+    background: linear-gradient(120deg, rgba(24, 16, 42, .92), rgba(10, 13, 26, .92))
+}
+
+.v6-check-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(168, 85, 247, .2)
+}
+
+.v6-check-head h2 {
+    margin: 7px 0 4px;
+    font-family: var(--display);
+    font-size: 32px
+}
+
+.v6-check-head p {
+    margin: 0
+}
+
+.v6-check-badge {
+    padding: 8px 14px;
+    border-radius: 30px;
+    border: 1px solid rgba(124, 236, 255, .5);
+    background: rgba(83, 109, 254, .18);
+    color: #7cecff;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px
+}
+
+.v6-check-badge.approved {
+    border-color: #b8f36b;
+    background: rgba(184, 243, 107, .14);
+    color: #d9ff9e
+}
+
+.v6-check-badge.rejected {
+    border-color: #ff6b81;
+    background: rgba(240, 68, 82, .16);
+    color: #ffb3be
+}
+
+.v6-check-badge.review {
+    border-color: #c17aff;
+    background: rgba(168, 85, 247, .18);
+    color: #e5c4ff
+}
+
+.v6-check-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    margin-top: 18px
+}
+
+.v6-check-grid div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 4px;
+    background: rgba(8, 7, 17, .5)
+}
+
+.v6-check-grid span {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #9e96b7
+}
+
+.v6-check-grid b {
+    font-size: 12px;
+    color: #f2ecff
+}
+
+.v6-check-reject {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 107, 129, .45);
+    border-radius: 4px;
+    background: rgba(240, 68, 82, .1);
+    font-size: 12px
+}
+
+.v6-check-reject strong {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: #ffb3be
+}
+
+.v6-check-reject p {
+    margin: 6px 0 0
+}
+
+.v6-check-roster-title {
+    margin-top: 20px
+}
+
+.v6-check-roster {
+    margin-top: 10px;
+    display: grid;
+    gap: 8px
+}
+
+.v6-check-player {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 9px 12px;
+    border: 1px solid rgba(168, 85, 247, .18);
+    border-radius: 4px;
+    font-size: 12px
+}
+
+.v6-check-player strong {
+    color: #d0a6ff
+}
+
+@media (max-width: 600px) {
+    .v6-check-page {
+        padding: 22px 16px 60px;
+    }
+
+    .v6-check-panel {
+        padding: 28px 20px;
+    }
+
+    .v6-check-grid {
+        grid-template-columns: 1fr
+    }
+
+    .v6-check-result {
+        padding: 16px
+    }
+}
+
+.success-notification-note {
+    min-height: 18px;
+    margin: 12px 0;
+    color: #ffcf8a;
+    font-size: 11px;
+    line-height: 1.5
+}
+
+.success-notification-note.is-sent {
+    color: #7cecff
 }

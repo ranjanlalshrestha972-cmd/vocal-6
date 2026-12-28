@@ -1,9 +1,13 @@
-const CACHE_VERSION = "v6-shell-v5";
+const CACHE_VERSION = "v6-shell-v8";
 const PRECACHE_ASSETS = [
   "/",
   "/css/style.css",
   "/js/preloader-init.js",
   "/js/app.js",
+  "/js/bottom-nav.js",
+  "/js/notifications.js",
+  "/js/check-registration.js",
+  "/check-registration.html",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -96,6 +100,54 @@ self.addEventListener("fetch", event => {
         .catch(() => cached);
 
       return cached || networkFetch;
+    })
+  );
+});
+
+// WEB PUSH
+self.addEventListener("push", event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: "Vocal 6 Tournament", body: event.data ? event.data.text() : "" };
+  }
+
+  const title = String(data.title || "Vocal 6 Tournament").slice(0, 120);
+  const body = String(data.body || "").slice(0, 240);
+  const rawUrl = String(data.url || "/").trim();
+  const url = (rawUrl.startsWith("/") && !rawUrl.startsWith("//"))
+    ? new URL(rawUrl, self.location.origin).toString()
+    : new URL(rawUrl, self.location.origin).origin === self.location.origin
+      ? rawUrl
+      : "/";
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      vibrate: [120, 60, 120],
+      tag: data.category || "v6-notification",
+      data: { url }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = String((event.notification.data && event.notification.data.url) || "/");
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
+      const existing = clients.find(client => client.url === target) || clients[0];
+      if (existing && "focus" in existing) {
+        if (existing.url !== target && "navigate" in existing) {
+          return existing.navigate(target).then(() => existing.focus());
+        }
+        return existing.focus();
+      }
+      return self.clients.openWindow(target);
     })
   );
 });

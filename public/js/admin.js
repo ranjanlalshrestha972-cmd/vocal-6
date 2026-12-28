@@ -40,8 +40,31 @@ async function loadDashboard() {
   try {
     dashboardData = await api("/api/admin/dashboard");
     renderStats(); renderRegistrations($("#teamSearch").value); renderTournaments(); renderLeaderboard(); fillSettings();
+    loadPushOverview();
   } catch (error) { toast(error.message); }
 }
+async function loadPushOverview() {
+  const countEl = $("#pushSubscriberCount");
+  if (!countEl) return;
+  try {
+    const d = await api("/api/admin/push/overview");
+    countEl.textContent = d.configured ? String(d.subscribers) : "VAPID NOT CONFIGURED";
+  } catch { countEl.textContent = "UNAVAILABLE"; }
+}
+$("#pushBroadcastForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.currentTarget));
+  try {
+    const d = await api("/api/admin/push/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    showMessage("#pushAdminMessage", `Sent to ${d.sent} device(s).`, true);
+    e.currentTarget.reset();
+    loadPushOverview();
+  } catch (error) { showMessage("#pushAdminMessage", error.message); }
+});
 function renderStats() {
   const t = dashboardData.totals;
   $("#statsGrid").innerHTML = [["TOTAL TEAMS",t.teams],["PAYMENT TO REVIEW",t.pending],["APPROVED TEAMS",t.approved],["TOURNAMENTS",t.tournaments]]
@@ -333,18 +356,57 @@ function renderLeaderboard() {
           <label for="slot-points-${rank}">POINTS / LABEL</label>
           <input id="slot-points-${rank}" name="points" maxlength="40" value="${safe(slot.points)}" placeholder="e.g. 12.5K POINTS">
         </div>
+        <input type="hidden" name="adjustments" value="${safe(JSON.stringify(slot.image_adjustments || {}))}">
+        <input type="hidden" name="adjustedPhoto" hidden>
         <div class="admin-actions">
           <button type="submit" class="mini-button approve">SAVE ${RANK_LABELS[rank].split(" ")[0]}</button>
+          <button type="button" class="mini-button" data-adjust-slot="${rank}">ADJUST PHOTO</button>
           <button type="button" class="mini-button reject" data-clear-slot="${rank}">CLEAR</button>
         </div>
+        <p class="muted v6-editor-hint">Drag, zoom and crop before saving. Your original upload is preserved.</p>
       </div>
     </form>`;
   }).join("");
+
+  const previewAdjusted = (rank, file) => {
+    const img = $(`#slot-preview-${rank}`);
+    const empty = $(`#slot-empty-${rank}`);
+    if (img) {
+      img.src = URL.createObjectURL(file);
+      img.hidden = false;
+    }
+    if (empty) empty.hidden = true;
+  };
+
+  const applyAdjustment = (rank, file, adjustments) => {
+    const form = $(`[data-slot-form="${rank}"]`);
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    form.elements.adjustedPhoto.files = transfer.files;
+    form.elements.adjustments.value = JSON.stringify(adjustments);
+    previewAdjusted(rank, file);
+  };
+
+  const validatePhotoFile = file => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      throw new Error("Only JPG, PNG or WEBP images are allowed.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("Leaderboard photo must be 5 MB or smaller.");
+    }
+  };
 
   $$("[data-slot-file]").forEach(input => input.addEventListener("change", e => {
     const rank = input.dataset.slotFile;
     const file = e.currentTarget.files && e.currentTarget.files[0];
     if (!file) return;
+    try {
+      validatePhotoFile(file);
+    } catch (error) {
+      showMessage("#leaderboardMessage", error.message);
+      e.currentTarget.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = $(`#slot-preview-${rank}`);
@@ -352,8 +414,38 @@ function renderLeaderboard() {
       img.src = reader.result;
       img.hidden = false;
       if (empty) empty.hidden = true;
+      if (window.ImageEditor) {
+        ImageEditor.open({
+          source: reader.result,
+          adjustments: {},
+          title: `ADJUST POSITION #${rank}`,
+          onApply: (adjustedFile, adjustments) => applyAdjustment(rank, adjustedFile, adjustments)
+        });
+      }
     };
     reader.readAsDataURL(file);
+  }));
+
+  $$("[data-adjust-slot]").forEach(btn => btn.addEventListener("click", () => {
+    const rank = btn.dataset.adjustSlot;
+    const form = $(`[data-slot-form="${rank}"]`);
+    const slot = (dashboardData.leaderboard || []).find(s => Number(s.rank) === Number(rank)) || {};
+    const newFile = form.elements.photo.files && form.elements.photo.files[0];
+    let adjustments = {};
+    try { adjustments = JSON.parse(form.elements.adjustments.value || "{}"); } catch {}
+    const source = newFile
+      ? URL.createObjectURL(newFile)
+      : (slot.image_original_path || slot.image_path || "");
+    if (!source) {
+      showMessage("#leaderboardMessage", "Choose a photo first, or save an existing one before adjusting.");
+      return;
+    }
+    ImageEditor.open({
+      source,
+      adjustments,
+      title: `ADJUST POSITION #${rank}`,
+      onApply: (adjustedFile, nextAdjustments) => applyAdjustment(rank, adjustedFile, nextAdjustments)
+    });
   }));
 
   $$("[data-slot-form]").forEach(form => form.addEventListener("submit", async e => {

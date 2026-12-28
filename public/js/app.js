@@ -1,3 +1,34 @@
+/* =========================================================
+   EDITABLE SITE LINKS
+   Replace the empty strings below with your real URLs.
+   ========================================================= */
+const V6_LINKS = {
+  // Official Discord invite URL
+  DISCORD_INVITE_URL: "https://discord.gg/7MMUNVhurW",
+  // App download URL or local file path, e.g. "/downloads/vocal6.apk"
+  APP_DOWNLOAD_URL: ""
+};
+
+function setupExternalLinks() {
+  $$("[data-v6-link]").forEach(link => {
+    const isDiscord = link.getAttribute("data-v6-link") === "discord";
+    const url = String(V6_LINKS[isDiscord ? "DISCORD_INVITE_URL" : "APP_DOWNLOAD_URL"] || "").trim();
+    if (!url || url.startsWith("PASTE_")) {
+      link.removeAttribute("href");
+      link.setAttribute("aria-disabled", "true");
+      link.title = "Link not configured yet — set it in public/js/app.js";
+      return;
+    }
+    link.href = url;
+    link.removeAttribute("aria-disabled");
+    link.removeAttribute("title");
+    if (isDiscord) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+  });
+}
+
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 let appData = { tournaments: [], leaderboard: [], settings: {} };
@@ -254,10 +285,86 @@ function openRegistration(id) {
 const socialConfirm = $("#socialConfirm");
 if (socialConfirm) socialConfirm.addEventListener("change", e => { const teamFields = $("#teamFields"); if (teamFields) teamFields.disabled = !e.target.checked; });
 
+function showRegNotifyGate(text, ok = false) {
+  const gate = $("#regNotifyGate");
+  const msg = $("#regNotifyMessage");
+  if (gate) gate.hidden = false;
+  if (msg) {
+    msg.textContent = text;
+    msg.className = `v6-notify-status${ok ? " success" : ""}`;
+  }
+  const formMessage = $("#formMessage");
+  if (formMessage) {
+    formMessage.textContent = text;
+    formMessage.className = "form-message";
+  }
+}
+
+function refreshRegNotifyState(pushStatus) {
+  const enableBtn = $("#regNotifyEnableBtn");
+  const retryBtn = $("#regNotifyRetryBtn");
+  const muteBtn = $("#regNotifyMuteBtn");
+  const unmuteBtn = $("#regNotifyUnmuteBtn");
+  const active = Boolean(pushStatus && pushStatus.subscribed);
+  if (enableBtn) enableBtn.hidden = active;
+  if (retryBtn) retryBtn.hidden = active;
+  if (muteBtn) muteBtn.hidden = !active || Boolean(pushStatus.muted);
+  if (unmuteBtn) unmuteBtn.hidden = !active || !pushStatus.muted;
+  return active;
+}
+
+function setupRegistrationNotificationGate() {
+  const push = window.V6Push;
+  if (!push) return;
+
+  const performEnable = async button => {
+    button.disabled = true;
+    try {
+      const s = await push.enable();
+      if (!refreshRegNotifyState(s)) throw new Error("Subscription was not verified on the server.");
+      showRegNotifyGate(s.muted ? "Subscribed and muted. Your registration can now be submitted." : "Notifications enabled. You can now submit your registration.", true);
+    } catch (error) {
+      showRegNotifyGate(error.message || "Could not enable notifications.");
+      if (error.permission === "denied") {
+        const retry = $("#regNotifyRetryBtn");
+        if (retry) retry.hidden = false;
+        const enable = $("#regNotifyEnableBtn");
+        if (enable) enable.hidden = true;
+      }
+    } finally {
+      button.disabled = false;
+    }
+  };
+
+  $("#regNotifyEnableBtn")?.addEventListener("click", e => performEnable(e.currentTarget));
+  $("#regNotifyRetryBtn")?.addEventListener("click", e => performEnable(e.currentTarget));
+
+  const changeMute = async muted => {
+    try {
+      const s = await push.setMuted(muted);
+      refreshRegNotifyState(s);
+      showRegNotifyGate(muted ? "Notifications muted. Your subscription stays active." : "Notifications unmuted.", true);
+    } catch (error) { showRegNotifyGate(error.message); }
+  };
+  $("#regNotifyMuteBtn")?.addEventListener("click", () => changeMute(true));
+  $("#regNotifyUnmuteBtn")?.addEventListener("click", () => changeMute(false));
+}
+
 const registrationForm = $("#registrationForm");
 if (registrationForm) registrationForm.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget;
+
+  // Server-verified subscription gate: muted users remain subscribed and may register.
+  if (window.V6Push) {
+    let pushStatus;
+    try { pushStatus = await window.V6Push.status(); }
+    catch { pushStatus = { subscribed: false }; }
+    if (!refreshRegNotifyState(pushStatus)) {
+      showRegNotifyGate("Enable notifications before submitting a tournament registration.");
+      return;
+    }
+  }
   const message = $("#formMessage");
   const slots = getTournamentSlots(chosenTournament);
   const data = new FormData(form);
@@ -292,11 +399,21 @@ if (registrationForm) registrationForm.addEventListener("submit", async e => {
     const result = await api("/api/register", { method: "POST", body: data });
     $("#registerDialog").close();
     $("#successCode").textContent = result.registrationCode;
+    const notificationNote = $("#successNotificationNote");
+    if (notificationNote) {
+      notificationNote.textContent = result.notificationSent
+        ? "Confirmation notification sent with your registration code."
+        : "Your registration code is ready. Notifications were not delivered on this device.";
+      notificationNote.className = `success-notification-note${result.notificationSent ? " is-sent" : ""}`;
+    }
     $("#successDialog").showModal();
     form.reset(); $("#teamFields").disabled = true;
     await loadPublic();
   } catch (error) {
     message.textContent = error.message;
+    if (error.code === "SUBSCRIPTION_REQUIRED") {
+      showRegNotifyGate(error.message);
+    }
   }
 });
 const copyCode = $("#copyCode");
@@ -314,8 +431,6 @@ function openStatusDialog() {
   const statusDialog = $("#statusDialog");
   if (statusDialog) statusDialog.showModal();
 }
-const statusButton = $("#statusButton");
-if (statusButton) statusButton.addEventListener("click", openStatusDialog);
 const statusForm = $("#statusForm");
 if (statusForm) statusForm.addEventListener("submit", async e => {
   e.preventDefault();
@@ -410,7 +525,7 @@ function setupAboutShortcut() {
   });
 }
 
-/** Bottom nav active blue indicator + Status -> existing #how section. */
+/** Bottom nav active section indicator. */
 function setupActiveNavigation() {
 
   const bottomNav = $(".mobile-bottom-nav");
@@ -422,8 +537,6 @@ function setupActiveNavigation() {
   const allNavItems = $$("[data-nav]");
 
   const indicator = $("#bottomNavIndicator");
-
-  const statusBtn = $("#bottomStatusBtn");
 
   let lockUntil = 0;
   let activeKey = "home";
@@ -531,31 +644,6 @@ function setupActiveNavigation() {
 
   });
 
-  if (statusBtn) {
-
-    statusBtn.addEventListener("click", event => {
-
-      event.preventDefault();
-
-      const target = $("#how");
-
-      lockUntil = Date.now() + 900;
-
-      setActive("how");
-
-      if (target) {
-
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "start"
-        });
-
-      }
-
-    });
-
-  }
-
   window.addEventListener("scroll", onScroll, {
     passive: true
   });
@@ -573,47 +661,6 @@ function setupActiveNavigation() {
   requestAnimationFrame(syncFromScroll);
 
 }
-
-const syncFromScroll = () => {
-  ticking = false;
-  if (Date.now() < lockUntil) return;
-  setActive(sectionFromPosition());
-};
-
-const onScroll = () => {
-  if (ticking) return;
-  ticking = true;
-  requestAnimationFrame(syncFromScroll);
-};
-
-bottomItems.forEach(el => {
-  el.addEventListener("click", () => {
-    lockUntil = Date.now() + 900;
-    setActive(el.dataset.nav);
-  });
-});
-
-if (statusBtn) {
-  statusBtn.addEventListener("click", event => {
-    event.preventDefault();
-    const target = $("#how");
-    lockUntil = Date.now() + 900;
-    setActive("how");
-    if (history.pushState) history.pushState(null, "", "#how");
-    else location.hash = "how";
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-}
-
-window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("resize", () => moveIndicator(activeKey));
-window.addEventListener("hashchange", () => {
-  lockUntil = 0;
-  syncFromScroll();
-});
-setActive(location.hash ? (sectionFromPosition()) : "home");
-requestAnimationFrame(syncFromScroll);
-
 
 /** Download the currently configured payment QR image with a meaningful name. */
 function setupQrDownload() {
@@ -690,6 +737,8 @@ function initApp() {
     setupAboutShortcut();
     setupActiveNavigation();
     setupQrDownload();
+    setupExternalLinks();
+    setupRegistrationNotificationGate();
     const year = $("#year");
     if (year) year.textContent = new Date().getFullYear();
     if (typeof IntersectionObserver !== "undefined") {
