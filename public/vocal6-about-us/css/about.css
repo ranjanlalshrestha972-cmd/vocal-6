@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
 *,
@@ -96,126 +95,296 @@ a {
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
 }
 
-/* =========================================================
-   TOP NAVIGATION — matches the supplied .topbar HTML
-   ========================================================= */
+/* ==========================================
+   VOCAL 6 - ABOUT NAVIGATION
+========================================== */
 
-.topbar {
+.about-topbar {
     width: 100%;
-    height: 68px;
-    padding: 0 max(6.5%, calc((100% - var(--content-width)) / 2));
+    height: 64px;
+
+    padding: 0 14px;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 30px;
+
     position: sticky;
     top: 0;
-    z-index: 100;
-    background: rgba(8, 8, 16, .92);
-    border-bottom: 1px solid rgba(168, 85, 247, .2);
+    z-index: 1000;
+
+    background: rgba(8, 7, 16, 0.96);
+
+    border-bottom: 1px solid rgba(168, 85, 247, 0.18);
+
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
 }
 
-.topbar .brand {
+/* LEFT BRAND */
+
+.about-topbar .brand {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+
     flex-shrink: 0;
+
     color: var(--text);
     font-family: "Barlow Condensed", sans-serif;
+
     font-size: 17px;
-    line-height: 1;
     font-weight: 900;
     letter-spacing: 1.3px;
+
+    text-decoration: none;
 }
 
-.topbar .brand-mark {
-    width: 42px;
-    height: 42px;
+.about-topbar .brand-mark {
+    width: 36px;
+    height: 36px;
+
     display: grid;
     place-items: center;
+
     color: #10091b;
-    background: linear-gradient(140deg, #d58aff 0%, #a855f7 55%, #7135ce 100%);
-    clip-path: polygon(15% 0, 100% 0, 85% 100%, 0 100%);
-    font-family: "Barlow Condensed", sans-serif;
-    font-size: 24px;
+
+    background: linear-gradient(140deg,
+            #d58aff,
+            #a855f7 55%,
+            #7135ce);
+
+    clip-path: polygon(15% 0,
+            100% 0,
+            85% 100%,
+            0 100%);
+
+    font-size: 21px;
     font-weight: 900;
-    box-shadow: 0 0 24px rgba(168, 85, 247, .3);
-    transition: transform .25s ease, box-shadow .25s ease;
+
+    transition: transform .25s ease;
 }
 
-.topbar .brand:hover .brand-mark {
+.about-topbar .brand:hover .brand-mark {
     transform: skew(-5deg) translateY(-2px);
-    box-shadow: 0 0 32px rgba(168, 85, 247, .48);
 }
 
-.topbar .brand > span:last-child {
+.about-topbar .brand-info {
     display: flex;
     flex-direction: column;
     gap: 5px;
 }
 
-.topbar .brand small {
+.about-topbar .brand small {
     color: #a49ab9;
+
     font-family: "DM Sans", sans-serif;
-    font-size: 8px;
+    font-size: 7px;
     font-weight: 800;
-    letter-spacing: 2.5px;
+
+    letter-spacing: 1.8px;
 }
 
-.topbar nav {
+/* RIGHT MENU */
+
+.about-menu {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 36px;
-    height: 100%;
 }
 
-.topbar nav a {
-    height: 100%;
-    display: inline-flex;
+/* CIRCULAR V6 BUTTON */
+
+.about-menu-toggle {
+    width: 44px;
+    height: 44px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+
+    border: 1px solid rgba(168, 85, 247, .55);
+
+    background: radial-gradient(circle,
+            rgba(168, 85, 247, .22),
+            rgba(20, 12, 35, .95));
+
+    color: #e7b5ff;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 0 12px rgba(168, 85, 247, .18),
+        inset 0 0 10px rgba(168, 85, 247, .12);
+
+    transition:
+        transform .3s ease,
+        border-color .3s ease,
+        box-shadow .3s ease;
+}
+
+.about-menu-toggle span {
+    width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: rgba(168, 85, 247, .12);
+
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.about-menu-toggle:hover {
+    border-color: #d58aff;
+
+    box-shadow:
+        0 0 20px rgba(168, 85, 247, .4);
+
+    transform: scale(1.06);
+}
+
+/* ACTIVE ROTATION */
+
+.about-menu.open .about-menu-toggle {
+    transform: rotate(90deg);
+
+    border-color: #d58aff;
+
+    box-shadow:
+        0 0 22px rgba(168, 85, 247, .4);
+}
+
+/* DROPDOWN MENU */
+
+.about-dropdown {
+    position: absolute;
+
+    top: calc(100% + 12px);
+    right: 0;
+
+    width: 145px;
+
+    padding: 8px;
+
+    background: rgba(13, 10, 24, .98);
+
+    border: 1px solid rgba(168, 85, 247, .35);
+
+    border-radius: 9px;
+
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .45);
+
+    opacity: 0;
+    visibility: hidden;
+
+    transform: translateY(-10px) scale(.94);
+
+    transform-origin: top right;
+
+    transition:
+        opacity .25s ease,
+        visibility .25s ease,
+        transform .25s ease;
+}
+
+/* OPEN DROPDOWN */
+
+.about-menu.open .about-dropdown {
+    opacity: 1;
+    visibility: visible;
+
+    transform: translateY(0) scale(1);
+}
+
+/* HOME BUTTON */
+
+.about-dropdown a {
+    display: flex;
     align-items: center;
-    position: relative;
-    color: #aaa5b9;
+    justify-content: space-between;
+
+    padding: 12px 13px;
+
+    color: #e8e1f0;
+
+    font-family: "DM Sans", sans-serif;
+
     font-size: 10px;
     font-weight: 800;
-    transition: color .25s ease;
+
+    letter-spacing: 1.5px;
+
+    text-decoration: none;
+
+    border-radius: 5px;
+
+    transition:
+        background .25s ease,
+        color .25s ease,
+        padding .25s ease;
 }
 
-.topbar nav a::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 8px;
-    height: 2px;
-    background: linear-gradient(90deg, var(--purple), #d58aff);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .25s ease;
-    box-shadow: 0 0 12px var(--purple);
+.about-dropdown a span {
+    color: #c084fc;
+    font-size: 15px;
 }
 
-.topbar nav a:hover,
-.topbar nav a.active {
+.about-dropdown a:hover {
     color: #fff;
+
+    background: rgba(168, 85, 247, .16);
+
+    padding-left: 17px;
 }
 
-.topbar nav a:hover::after,
-.topbar nav a.active::after {
-    transform: scaleX(1);
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    .about-topbar {
+        height: 62px;
+        padding: 0 13px;
+    }
+
+    .about-topbar .brand {
+        gap: 8px;
+        font-size: 15px;
+    }
+
+    .about-topbar .brand-mark {
+        width: 34px;
+        height: 34px;
+        font-size: 20px;
+    }
+
+    .about-topbar .brand small {
+        font-size: 6px;
+        letter-spacing: 1.5px;
+    }
+
+    .about-menu-toggle {
+        width: 40px;
+        height: 40px;
+    }
+
+    .about-menu-toggle span {
+        width: 29px;
+        height: 29px;
+        font-size: 14px;
+    }
+
+    .about-dropdown {
+        top: calc(100% + 10px);
+        width: 135px;
+    }
 }
 
-.menu-button {
-    display: none;
-    width: 42px;
-    height: 42px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #151222;
-    color: #fff;
-    cursor: pointer;
-}
 
 /* =========================================================
    ABOUT HERO — styles for the new about-hero HTML
@@ -261,8 +430,8 @@ a {
     inset: 0;
     opacity: .14;
     background-image:
-        linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+        linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
     background-size: 58px 58px;
     mask-image: linear-gradient(90deg, black, transparent 88%);
 }
@@ -413,10 +582,10 @@ a {
     justify-content: space-between;
     background:
         radial-gradient(circle at 50% 48%, rgba(150, 68, 218, .2), transparent 52%),
-        linear-gradient(145deg, rgba(255,255,255,.055), transparent 45%),
+        linear-gradient(145deg, rgba(255, 255, 255, .055), transparent 45%),
         #11101d;
     border: 1px solid rgba(191, 132, 255, .27);
-    box-shadow: 0 25px 90px rgba(0,0,0,.28), inset 0 0 55px rgba(143, 68, 213, .06);
+    box-shadow: 0 25px 90px rgba(0, 0, 0, .28), inset 0 0 55px rgba(143, 68, 213, .06);
 }
 
 .visual-frame::before,
@@ -624,7 +793,7 @@ a {
     font-size: clamp(55px, 7vw, 90px);
 }
 
-.section-heading > p {
+.section-heading>p {
     max-width: 330px;
     margin: 0 0 5px;
     color: var(--muted);
@@ -687,14 +856,14 @@ a {
     inset: 0;
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(135deg, rgba(168,85,247,.12), transparent 48%);
+    background: linear-gradient(135deg, rgba(168, 85, 247, .12), transparent 48%);
     transition: opacity .35s ease;
 }
 
 .person-card:hover {
     transform: translateY(-7px);
     border-color: rgba(185, 111, 255, .55);
-    box-shadow: 0 20px 48px rgba(0,0,0,.35), 0 0 28px rgba(168,85,247,.09);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, .35), 0 0 28px rgba(168, 85, 247, .09);
 }
 
 .person-card:hover::before {
@@ -714,7 +883,7 @@ a {
     position: absolute;
     inset: 45% 0 0;
     pointer-events: none;
-    background: linear-gradient(transparent, rgba(8,8,16,.55));
+    background: linear-gradient(transparent, rgba(8, 8, 16, .55));
 }
 
 .person-photo img {
@@ -724,7 +893,7 @@ a {
     object-fit: cover;
     object-position: center;
     filter: saturate(.82);
-    transition: transform .7s cubic-bezier(.2,.8,.2,1), filter .5s ease;
+    transition: transform .7s cubic-bezier(.2, .8, .2, 1), filter .5s ease;
 }
 
 .person-card:hover .person-photo img {
@@ -739,7 +908,7 @@ a {
     place-items: center;
     align-content: center;
     background: radial-gradient(circle at 50% 45%, #3c2858, #11111c 70%);
-    color: rgba(255,255,255,.35);
+    color: rgba(255, 255, 255, .35);
 }
 
 .photo-fallback span {
@@ -762,8 +931,8 @@ a {
     bottom: 13px;
     padding: 8px 10px;
     color: #e8ddf6;
-    background: rgba(8,8,16,.78);
-    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(8, 8, 16, .78);
+    border: 1px solid rgba(255, 255, 255, .16);
     font-size: 8px;
     font-weight: 800;
     letter-spacing: 1.4px;
@@ -831,7 +1000,7 @@ a {
     background:
         radial-gradient(ellipse at 80% 0, rgba(115, 69, 190, .2), transparent 50%),
         linear-gradient(110deg, #191329, #101323);
-    border: 1px solid rgba(168,85,247,.24);
+    border: 1px solid rgba(168, 85, 247, .24);
 }
 
 .closing::after {
@@ -844,7 +1013,7 @@ a {
     right: 12%;
     border: 1px solid rgba(177, 108, 255, .22);
     border-radius: 50%;
-    box-shadow: 0 0 0 35px rgba(177,108,255,.035), 0 0 0 70px rgba(177,108,255,.025);
+    box-shadow: 0 0 0 35px rgba(177, 108, 255, .035), 0 0 0 70px rgba(177, 108, 255, .025);
 }
 
 .closing-mark {
@@ -888,7 +1057,7 @@ a {
 
 .button:hover {
     transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(168,85,247,.22);
+    box-shadow: 0 12px 28px rgba(168, 85, 247, .22);
 }
 
 .button-primary {
@@ -951,9 +1120,9 @@ a {
     z-index: 50;
     width: 43px;
     height: 43px;
-    border: 1px solid rgba(189,101,255,.55);
+    border: 1px solid rgba(189, 101, 255, .55);
     border-radius: 7px;
-    background: rgba(18,15,30,.92);
+    background: rgba(18, 15, 30, .92);
     color: #d18bff;
     font-size: 20px;
     cursor: pointer;
@@ -981,7 +1150,7 @@ a {
 .reveal {
     opacity: 0;
     transform: translateY(25px);
-    transition: opacity .75s ease, transform .75s cubic-bezier(.2,.7,.2,1);
+    transition: opacity .75s ease, transform .75s cubic-bezier(.2, .7, .2, 1);
 }
 
 .reveal.is-visible {
@@ -992,7 +1161,7 @@ a {
 .person-card.reveal {
     transition:
         opacity .75s ease,
-        transform .75s cubic-bezier(.2,.7,.2,1),
+        transform .75s cubic-bezier(.2, .7, .2, 1),
         border-color .35s ease,
         box-shadow .35s ease;
 }
@@ -1076,7 +1245,7 @@ a {
         gap: 0;
         background: rgba(12, 10, 21, .98);
         border-bottom: 1px solid var(--line);
-        box-shadow: 0 18px 30px rgba(0,0,0,.3);
+        box-shadow: 0 18px 30px rgba(0, 0, 0, .3);
     }
 
     .topbar nav.open {
@@ -1086,7 +1255,7 @@ a {
     .topbar nav a {
         min-height: 48px;
         height: auto;
-        border-bottom: 1px solid rgba(255,255,255,.06);
+        border-bottom: 1px solid rgba(255, 255, 255, .06);
     }
 
     .topbar nav a::after {
@@ -1195,7 +1364,7 @@ a {
         font-size: clamp(54px, 11vw, 75px);
     }
 
-    .section-heading > p {
+    .section-heading>p {
         margin-top: 18px;
         text-align: left;
     }
@@ -1241,7 +1410,7 @@ a {
         gap: 13px;
     }
 
-    .site-footer > span:nth-child(2) {
+    .site-footer>span:nth-child(2) {
         order: 3;
         width: 100%;
     }
@@ -1306,6 +1475,7 @@ a {
 /* Respect reduced-motion preferences */
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -1318,5 +1488,921 @@ a {
     .reveal {
         opacity: 1;
         transform: none;
+    }
+}
+
+/* =========================================================
+   MINIMAL NAVIGATION (Home | About Us)
+   ========================================================= */
+
+.minimal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 24px;
+    padding: 14px max(6.5%, calc((100% - var(--content-width)) / 2));
+}
+
+.minimal-nav-link {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: color .25s ease;
+}
+
+.minimal-nav-link:hover {
+    color: var(--text);
+}
+
+.minimal-nav-current {
+    color: #fff;
+    text-shadow: 0 0 8px rgba(189, 101, 255, .9), 0 0 18px rgba(168, 85, 247, .6);
+}
+
+/* =====================================================
+   VOCAL 6 — ANIMATED MOBILE NAVIGATION FIX
+===================================================== */
+
+/* Header */
+
+.about-topbar {
+    min-height: 64px;
+    height: 64px;
+    padding: 0 16px;
+    overflow: visible;
+    position: sticky;
+    z-index: 1000;
+}
+
+/* Right V6 menu */
+
+.about-menu {
+    position: relative;
+    flex-shrink: 0;
+    z-index: 1002;
+}
+
+/* Circular V6 button */
+
+.about-menu-toggle {
+    position: relative;
+    isolation: isolate;
+    overflow: visible;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(168, 85, 247, .75);
+
+    background:
+        radial-gradient(circle,
+            #241335 0%,
+            #100b1c 75%);
+
+    box-shadow:
+        0 0 12px rgba(168, 85, 247, .3),
+        0 0 24px rgba(168, 85, 247, .12);
+
+    z-index: 2;
+}
+
+/* Moving blue dotted ring */
+
+.about-menu-toggle::before {
+    content: "";
+    position: absolute;
+
+    inset: -6px;
+
+    border: 1.5px dashed #536dfe;
+    border-radius: 50%;
+
+    pointer-events: none;
+
+    animation: v6BlueOrbit 5s linear infinite;
+
+    filter: drop-shadow(0 0 4px #536dfe);
+}
+
+/* Moving blue orbit dot */
+
+.about-menu-toggle::after {
+    content: "";
+
+    position: absolute;
+
+    width: 7px;
+    height: 7px;
+
+    top: 50%;
+    left: 50%;
+
+    margin: -3.5px;
+
+    border-radius: 50%;
+
+    background: #6d8cff;
+
+    box-shadow:
+        0 0 7px #536dfe,
+        0 0 14px #536dfe;
+
+    pointer-events: none;
+
+    animation: v6DotOrbit 3s linear infinite;
+}
+
+/* V6 text */
+
+.about-menu-toggle span {
+    position: relative;
+    z-index: 3;
+
+    color: #e9baff;
+
+    background: rgba(168, 85, 247, .15);
+}
+
+/* Orbit animation */
+
+@keyframes v6BlueOrbit {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+@keyframes v6DotOrbit {
+
+    from {
+        transform: rotate(0deg) translateX(25px);
+    }
+
+    to {
+        transform: rotate(360deg) translateX(25px);
+    }
+
+}
+
+/* Click animation */
+
+.about-menu.open .about-menu-toggle {
+    transform: scale(1.06);
+
+    border-color: #bd65ff;
+
+    box-shadow:
+        0 0 16px rgba(168, 85, 247, .55),
+        0 0 30px rgba(83, 109, 254, .2);
+}
+
+.about-menu.open .about-menu-toggle::after {
+    animation-duration: .8s;
+}
+
+
+/* =====================================================
+   HOME POPUP
+===================================================== */
+
+.about-dropdown {
+
+    display: block !important;
+
+    position: absolute;
+
+    top: calc(100% + 13px);
+    right: 0;
+
+    width: 125px;
+
+    padding: 6px;
+
+    background: rgba(15, 10, 27, .98);
+
+    border: 1px solid rgba(168, 85, 247, .5);
+
+    border-radius: 30px;
+
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, .4),
+        0 0 15px rgba(168, 85, 247, .12);
+
+    opacity: 0;
+    visibility: hidden;
+
+    pointer-events: none;
+
+    transform: translateY(-12px) scale(.8);
+
+    transform-origin: top right;
+
+    transition:
+        opacity .3s ease,
+        transform .35s cubic-bezier(.2, .8, .2, 1),
+        visibility .3s ease;
+
+}
+
+/* Open */
+
+.about-menu.open .about-dropdown {
+
+    opacity: 1;
+    visibility: visible;
+
+    pointer-events: auto;
+
+    transform: translateY(0) scale(1);
+
+}
+
+/* Oval HOME button */
+
+.about-topbar .about-dropdown a {
+
+    min-height: 38px;
+    height: 38px;
+
+    display: flex !important;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 12px;
+
+    padding: 0 14px;
+
+    border: 1px solid rgba(168, 85, 247, .2);
+
+    border-radius: 30px;
+
+    background: linear-gradient(110deg,
+            rgba(168, 85, 247, .2),
+            rgba(83, 109, 254, .12));
+
+    color: #f5eaff;
+
+    font-size: 10px;
+    font-weight: 900;
+
+    letter-spacing: 1.7px;
+
+    white-space: nowrap;
+
+}
+
+.about-topbar .about-dropdown a:hover {
+
+    color: #fff;
+
+    background: linear-gradient(110deg,
+            #a855f7,
+            #6658e8);
+
+    padding-left: 14px;
+
+}
+
+
+/* =====================================================
+   MOBILE NAVIGATION — IMPORTANT FIX
+===================================================== */
+
+@media (max-width: 700px) {
+
+    .about-topbar {
+
+        width: 100%;
+        height: 62px;
+        min-height: 62px;
+
+        padding: 0 14px;
+
+        overflow: visible;
+
+    }
+
+    .about-topbar .brand {
+
+        gap: 8px;
+        font-size: 15px;
+
+    }
+
+    .about-topbar .brand-mark {
+
+        width: 35px;
+        height: 35px;
+
+        font-size: 20px;
+
+    }
+
+    .about-topbar .brand small {
+
+        font-size: 6px;
+        letter-spacing: 1.5px;
+
+    }
+
+    .about-menu-toggle {
+
+        width: 39px;
+        height: 39px;
+
+    }
+
+    /* Ensure HOME dropdown is not hidden by
+       the old mobile .topbar nav rule */
+
+    .about-topbar nav.about-dropdown {
+
+        display: block !important;
+
+        position: absolute;
+
+        top: calc(100% + 13px);
+        right: 0;
+        left: auto;
+
+        width: 125px;
+
+        height: auto;
+
+        padding: 6px;
+
+        flex-direction: column;
+        align-items: stretch;
+
+        background: rgba(15, 10, 27, .98);
+
+        border: 1px solid rgba(168, 85, 247, .5);
+
+        border-radius: 30px;
+
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+
+        z-index: 1005;
+
+    }
+
+    .about-topbar nav.about-dropdown a {
+
+        min-height: 38px;
+        height: 38px;
+
+        padding: 0 14px;
+
+        display: flex !important;
+
+        justify-content: center;
+        align-items: center;
+
+        border: none;
+
+        border-radius: 30px;
+
+        font-size: 10px;
+
+    }
+
+    .about-topbar nav.about-dropdown a::after {
+
+        display: none !important;
+
+    }
+
+}
+
+
+/* =====================================================
+   MOBILE ABOUT US — HERO RESPONSIVE
+===================================================== */
+
+@media (max-width: 700px) {
+
+    .about-hero {
+
+        min-height: auto;
+
+        padding: 20px 6% 22px;
+
+    }
+
+    .hero-layout {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: stretch;
+
+        gap: 30px;
+
+        padding: 42px 0 30px;
+
+    }
+
+    .hero-content h1 {
+
+        font-size: clamp(52px, 12vw, 76px);
+
+        line-height: .9;
+
+        letter-spacing: -1px;
+
+    }
+
+    .hero-description {
+
+        font-size: 12px;
+
+        line-height: 1.8;
+
+        margin-top: 18px;
+
+    }
+
+    .hero-buttons {
+
+        gap: 15px;
+
+        margin-top: 22px;
+
+    }
+
+    .hero-main-btn {
+
+        min-height: 43px;
+
+        padding: 0 13px;
+
+        gap: 15px;
+
+        font-size: 9px;
+
+    }
+
+    .hero-visual {
+
+        width: 100%;
+
+        max-width: 380px;
+
+        margin: 0 auto;
+
+        padding: 0;
+
+    }
+
+    .visual-frame {
+
+        min-height: 265px;
+
+        padding: 15px;
+
+    }
+
+    .visual-frame::before {
+
+        width: 200px;
+        height: 200px;
+
+    }
+
+    .visual-frame::after {
+
+        width: 255px;
+        height: 255px;
+
+    }
+
+    .giant-six {
+
+        font-size: clamp(115px, 32vw, 155px);
+
+        letter-spacing: -6px;
+
+    }
+
+    .visual-word {
+
+        font-size: 24px;
+
+        letter-spacing: 6px;
+
+        margin-top: 16px;
+
+    }
+
+    .visual-side-text {
+
+        display: none;
+
+    }
+
+}
+
+
+/* =====================================================
+   TEAM PHOTOS — MOBILE SIZE FIX
+===================================================== */
+
+@media (max-width: 700px) {
+
+    .team-section {
+
+        padding: 60px 5%;
+
+    }
+
+    .section-heading {
+
+        margin-bottom: 35px;
+
+    }
+
+    /* Two-column mobile layout */
+
+    .three-col,
+    .two-col {
+
+        display: grid;
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+
+        max-width: 100%;
+
+    }
+
+    /* Owner card */
+
+    .owner-grid {
+
+        grid-template-columns: minmax(0, 1fr);
+
+        max-width: 280px;
+
+    }
+
+    /* Smaller photo area */
+
+    .person-photo,
+    .featured-card .person-photo {
+
+        width: 100%;
+
+        height: 190px;
+
+        overflow: hidden;
+
+    }
+
+    .person-photo img {
+
+        width: 100%;
+
+        height: 100%;
+
+        object-fit: cover;
+
+        object-position: center 25%;
+
+    }
+
+    /* Card text */
+
+    .person-info {
+
+        padding: 13px 11px 16px;
+
+    }
+
+    .person-info h3 {
+
+        font-size: 19px;
+
+        line-height: 1.1;
+
+        margin: 8px 0;
+
+    }
+
+    .person-info p {
+
+        min-height: auto;
+
+        font-size: 9px;
+
+        line-height: 1.6;
+
+    }
+
+    .role {
+
+        font-size: 7px;
+
+        letter-spacing: 1px;
+
+    }
+
+    .photo-index {
+
+        left: 8px;
+        bottom: 8px;
+
+        padding: 6px 8px;
+
+        font-size: 7px;
+
+    }
+
+    .featured-card .person-info h3 {
+
+        font-size: 20px;
+
+    }
+
+}
+
+
+/* =====================================================
+   SMALL PHONE — EXTRA SIZE ADJUSTMENTS
+===================================================== */
+
+@media (max-width: 420px) {
+
+    .about-topbar {
+
+        padding: 0 11px;
+
+    }
+
+    .about-topbar .brand {
+
+        font-size: 14px;
+
+    }
+
+    .about-topbar .brand-mark {
+
+        width: 32px;
+        height: 32px;
+
+        font-size: 18px;
+
+    }
+
+    .about-menu-toggle {
+
+        width: 37px;
+        height: 37px;
+
+    }
+
+    .about-menu-toggle::before {
+
+        inset: -5px;
+
+    }
+
+    .about-hero {
+
+        padding-left: 5%;
+        padding-right: 5%;
+
+    }
+
+    .hero-content h1 {
+
+        font-size: 53px;
+
+    }
+
+    .visual-frame {
+
+        min-height: 245px;
+
+    }
+
+    .giant-six {
+
+        font-size: 120px;
+
+    }
+
+    /* Compact team photos */
+
+    .three-col,
+    .two-col {
+
+        gap: 10px;
+
+    }
+
+    .person-photo,
+    .featured-card .person-photo {
+
+        height: 155px;
+
+    }
+
+    .person-info {
+
+        padding: 11px 9px 13px;
+
+    }
+
+    .person-info h3 {
+
+        font-size: 17px;
+
+    }
+
+    .person-info p {
+
+        font-size: 8px;
+
+    }
+
+}
+
+
+/* =====================================================
+   EXTRA SMALL DEVICES
+===================================================== */
+
+@media (max-width: 350px) {
+
+    .three-col,
+    .two-col {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .person-photo,
+    .featured-card .person-photo {
+
+        height: 210px;
+
+    }
+
+}
+
+/* ==========================================
+   ABOUT US NAVBAR — HOMEPAGE ALIGNMENT FIX
+========================================== */
+
+.about-topbar {
+
+    width: 100%;
+
+    height: 68px;
+    min-height: 68px;
+
+    /* Match homepage content width */
+    padding-left: max(16px, calc((100% - 1400px) / 2));
+    padding-right: max(16px, calc((100% - 1400px) / 2));
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    box-sizing: border-box;
+
+    position: sticky;
+    top: 0;
+
+    z-index: 1000;
+
+}
+
+/* LEFT LOGO */
+
+.about-topbar .brand {
+
+    display: inline-flex;
+    align-items: center;
+
+    gap: 12px;
+
+    flex-shrink: 0;
+
+}
+
+.about-topbar .brand-mark {
+
+    width: 42px;
+    height: 42px;
+
+    font-size: 24px;
+
+}
+
+/* RIGHT V6 LOGO */
+
+.about-menu {
+
+    position: relative;
+
+    flex-shrink: 0;
+
+    margin-left: auto;
+
+}
+
+.about-menu-toggle {
+
+    width: 44px;
+    height: 44px;
+
+}
+
+/* MOBILE ALIGNMENT */
+
+@media (max-width: 700px) {
+
+    .about-topbar {
+
+        height: 62px;
+        min-height: 62px;
+
+        padding-left: 14px;
+        padding-right: 14px;
+
+    }
+
+    .about-topbar .brand {
+
+        gap: 8px;
+
+    }
+
+    .about-topbar .brand-mark {
+
+        width: 35px;
+        height: 35px;
+
+        font-size: 20px;
+
+    }
+
+    .about-menu-toggle {
+
+        width: 39px;
+        height: 39px;
+
+    }
+
+}
+
+/* =========================================================
+   V EMBLEM LOGO (image-based marks)
+   ========================================================= */
+
+.about-topbar img.brand-mark {
+    display: block;
+    background: none !important;
+    clip-path: none !important;
+    box-shadow: none !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    object-fit: contain;
+    width: 40px;
+    height: 40px;
+    filter: drop-shadow(0 0 8px rgba(168, 85, 247, .38));
+}
+
+.about-menu-logo {
+    position: relative;
+    z-index: 3;
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 6px rgba(168, 85, 247, .5));
+}
+
+@media (max-width: 700px) {
+    .about-topbar img.brand-mark {
+        width: 34px;
+        height: 34px;
+    }
+
+    .about-menu-logo {
+        width: 20px;
+        height: 20px;
     }
 }

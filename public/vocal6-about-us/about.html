@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,10 +8,16 @@
 
     <title>About Us | Vocal 6 Tournament</title>
 
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=2">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
     <link rel="stylesheet" href="css/about.css">
     <script src="js/about.js" defer></script>
@@ -23,113 +29,122 @@
     <div class="ambient ambient-two"></div>
     <div class="noise"></div>
 
-    <!-- Navigation -->
-   
-    <header class="topbar">
-        <a class="brand" href="/" aria-label="Vocal 6 Tournament home">
-            <span class="brand-mark">V6</span>
-            <span>
+
+    <header class="topbar about-topbar">
+
+        <a class="brand" href="/">
+            <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
+
+            <span class="brand-info">
                 VOCAL 6
                 <small>TOURNAMENT SERIES</small>
             </span>
         </a>
 
-        <nav id="mainNav" aria-label="Main navigation">
-            <a href="/">Home</a>
-            <a href="/#tournaments">Tournaments</a>
-        </nav>
+        <div class="about-menu">
 
-        <button class="menu-button" id="menuButton" aria-label="Open menu">
-            ☰
-        </button>
+            <button class="about-menu-toggle" id="aboutMenuToggle" type="button" aria-expanded="false"
+                aria-controls="aboutDropdown">
+                <img class="about-menu-logo" src="/icons/v6-logo.svg" alt="V6">
+            </button>
+
+            <nav class="about-dropdown" id="aboutDropdown" aria-label="Main navigation">
+                <a href="/">
+                    HOME <span>↗</span>
+                </a>
+            </nav>
+
+        </div>
+
     </header>
+
 
     <main>
 
-<!-- About Hero -->
-<section class="about-hero">
+        <!-- About Hero -->
+        <section class="about-hero">
 
-    <div class="hero-background">
-        <div class="hero-glow"></div>
-        <div class="hero-lines"></div>
-    </div>
-
-    <div class="hero-topline">
-        <span>VOCAL 6 / ABOUT US</span>
-        <span>INDEPENDENT ESPORTS COMMUNITY</span>
-    </div>
-
-    <div class="hero-layout">
-
-        <div class="hero-content reveal">
-
-            <div class="hero-label">
-                <span class="label-dot"></span>
-                THE TEAM BEHIND THE GAME
+            <div class="hero-background">
+                <div class="hero-glow"></div>
+                <div class="hero-lines"></div>
             </div>
 
-            <h1>
-                WE DON'T<br>
-                JUST HOST<br>
-                <span>THE GAME.</span>
-            </h1>
-
-            <p class="hero-description">
-                We're the minds, passion and people behind
-                Vocal 6 Tournament. Bringing players together
-                and turning competition into an experience.
-            </p>
-
-            <div class="hero-buttons">
-                <a href="#our-team" class="hero-main-btn">
-                    DISCOVER OUR TEAM <span>↗</span>
-                </a>
-
-                <a href="/" class="hero-back-link">
-                    BACK TO ARENA
-                </a>
+            <div class="hero-topline">
+                <span>VOCAL 6 / ABOUT US</span>
+                <span>INDEPENDENT ESPORTS COMMUNITY</span>
             </div>
 
-        </div>
+            <div class="hero-layout">
 
-        <div class="hero-visual reveal">
+                <div class="hero-content reveal">
 
-            <div class="visual-frame">
+                    <div class="hero-label">
+                        <span class="label-dot"></span>
+                        THE TEAM BEHIND THE GAME
+                    </div>
 
-                <div class="visual-top">
-                    <span>V6 / ESTABLISHED</span>
-                    <span>NO. 006</span>
+                    <h1>
+                        WE DON'T<br>
+                        JUST HOST<br>
+                        <span>THE GAME.</span>
+                    </h1>
+
+                    <p class="hero-description">
+                        We're the minds, passion and people behind
+                        Vocal 6 Tournament. Bringing players together
+                        and turning competition into an experience.
+                    </p>
+
+                    <div class="hero-buttons">
+                        <a href="#our-team" class="hero-main-btn">
+                            DISCOVER OUR TEAM <span>↗</span>
+                        </a>
+
+                        <a href="/" class="hero-back-link">
+                            BACK TO ARENA
+                        </a>
+                    </div>
+
                 </div>
 
-                <div class="visual-center">
-                    <div class="giant-six">06</div>
-                    <div class="visual-word">VOCAL</div>
-                    <div class="visual-subtitle">TOURNAMENT</div>
-                </div>
+                <div class="hero-visual reveal">
 
-                <div class="visual-corner corner-one">V</div>
-                <div class="visual-corner corner-two">VI</div>
+                    <div class="visual-frame">
 
-                <div class="visual-bottom">
-                    <span>BUILT ON TEAMWORK</span>
-                    <span>DRIVEN BY COMPETITION</span>
+                        <div class="visual-top">
+                            <span>V6 / ESTABLISHED</span>
+                            <span>NO. 006</span>
+                        </div>
+
+                        <div class="visual-center">
+                            <div class="giant-six">06</div>
+                            <div class="visual-word">VOCAL</div>
+                            <div class="visual-subtitle">TOURNAMENT</div>
+                        </div>
+
+                        <div class="visual-corner corner-one">V</div>
+                        <div class="visual-corner corner-two">VI</div>
+
+                        <div class="visual-bottom">
+                            <span>BUILT ON TEAMWORK</span>
+                            <span>DRIVEN BY COMPETITION</span>
+                        </div>
+
+                    </div>
+
+                    <div class="visual-side-text">PLAY / COMPETE / CONNECT</div>
+
                 </div>
 
             </div>
 
-            <div class="visual-side-text">PLAY / COMPETE / CONNECT</div>
+            <div class="hero-footer">
+                <span>01 — WHO WE ARE</span>
+                <span>MORE THAN A TOURNAMENT.</span>
+                <a href="#our-team">SCROLL TO EXPLORE ↓</a>
+            </div>
 
-        </div>
-
-    </div>
-
-    <div class="hero-footer">
-        <span>01 — WHO WE ARE</span>
-        <span>MORE THAN A TOURNAMENT.</span>
-        <a href="#our-team">SCROLL TO EXPLORE ↓</a>
-    </div>
-
-</section>
+        </section>
 
 
         <!-- About Section -->
@@ -192,8 +207,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/me.jpeg"
-                                alt="Owner portrait"
+                            <img src="images/me.jpeg" alt="Owner portrait"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -237,8 +251,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/nick dai.jpeg"
-                                alt="Managing Director One"
+                            <img src="images/nick dai.jpeg" alt="Managing Director One"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -258,7 +271,7 @@
                             <p>
                                 Helping manage daily operations,
                                 planning and team coordination.
-                                Also supporting the commentary 
+                                Also supporting the commentary
                             </p>
 
                             <span class="card-line"></span>
@@ -271,8 +284,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/bipin.jpeg" 
-                                alt="Managing Director Two"
+                            <img src="images/bipin.jpeg" alt="Managing Director Two"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -292,7 +304,7 @@
                             <p>
                                 Supporting management decisions
                                 and the growth of the tournament.
-                                Also supporting the commentary 
+                                Also supporting the commentary
                             </p>
 
                             <span class="card-line"></span>
@@ -317,8 +329,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/prabin.jpeg"
-                                alt="Management member"
+                            <img src="images/prabin.jpeg" alt="Management member"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -338,7 +349,7 @@
                             <p>
                                 Working with the team to support
                                 tournament activities and operations.
-                                Also supporting the commentary 
+                                Also supporting the commentary
                             </p>
 
                             <span class="card-line"></span>
@@ -363,8 +374,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/team/shareholder-1.jpg"
-                                alt="Shareholder One"
+                            <img src="images/team/shareholder-1.jpg" alt="Shareholder One"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -396,8 +406,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/team/shareholder-2.jpg"
-                                alt="Shareholder Two"
+                            <img src="images/team/shareholder-2.jpg" alt="Shareholder Two"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -429,8 +438,7 @@
 
                         <div class="person-photo">
 
-                            <img src="images/team/shareholder-3.jpg"
-                                alt="Shareholder Three"
+                            <img src="images/team/shareholder-3.jpg" alt="Shareholder Three"
                                 onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
 
                             <div class="photo-fallback">
@@ -511,4 +519,5 @@
     </button>
 
 </body>
+
 </html>

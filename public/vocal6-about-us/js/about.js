@@ -6,15 +6,21 @@ document.addEventListener("DOMContentLoaded", function () {
     const toTop = document.getElementById("toTop");
     const year = document.getElementById("year");
 
+    // =====================================
+    // FOOTER YEAR
+    // =====================================
 
-    // Update footer year
     if (year) {
         year.textContent = new Date().getFullYear();
     }
 
 
-    // Mobile navigation
+    // =====================================
+    // MOBILE NAVIGATION
+    // =====================================
+
     if (menuToggle && mainNav) {
+
         menuToggle.addEventListener("click", function () {
 
             const isOpen = mainNav.classList.toggle("open");
@@ -26,46 +32,156 @@ document.addEventListener("DOMContentLoaded", function () {
         mainNav.querySelectorAll("a").forEach(function (link) {
 
             link.addEventListener("click", function () {
+
                 mainNav.classList.remove("open");
+
                 menuToggle.setAttribute("aria-expanded", "false");
+
             });
 
         });
+
     }
 
 
-    // Reveal sections when they enter the screen
-    const revealElements = document.querySelectorAll(".reveal");
+    // =====================================
+    // VOCAL 6 ABOUT PAGE NAVIGATION
+    // =====================================
 
-    const revealObserver = new IntersectionObserver(function (entries, observer) {
+    const aboutToggle = document.getElementById("aboutMenuToggle");
 
-        entries.forEach(function (entry) {
+    const aboutMenu = document.querySelector(".about-menu");
 
-            if (entry.isIntersecting) {
-                entry.target.classList.add("is-visible");
-                observer.unobserve(entry.target);
+    if (aboutToggle && aboutMenu) {
+
+        aboutToggle.addEventListener("click", function (event) {
+
+            event.stopPropagation();
+
+            const isOpen = aboutMenu.classList.toggle("open");
+
+            aboutToggle.setAttribute("aria-expanded", isOpen);
+
+            aboutToggle.setAttribute(
+                "aria-label",
+                isOpen ? "Close navigation menu" : "Open navigation menu"
+            );
+
+        });
+
+
+        // Close menu when clicking outside
+
+        document.addEventListener("click", function (event) {
+
+            if (!aboutMenu.contains(event.target)) {
+
+                aboutMenu.classList.remove("open");
+
+                aboutToggle.setAttribute("aria-expanded", "false");
+
+                aboutToggle.setAttribute(
+                    "aria-label",
+                    "Open navigation menu"
+                );
+
             }
 
         });
 
-    }, {
-        threshold: 0.12
-    });
 
-    revealElements.forEach(function (element, index) {
+        // Close menu using Escape key
 
-        element.style.transitionDelay = `${(index % 4) * 90}ms`;
+        document.addEventListener("keydown", function (event) {
 
-        revealObserver.observe(element);
+            if (event.key === "Escape") {
 
-    });
+                aboutMenu.classList.remove("open");
+
+                aboutToggle.setAttribute("aria-expanded", "false");
+
+            }
+
+        });
 
 
-    // Back to top button
+        // Close menu after clicking HOME
+
+        const homeLink = aboutMenu.querySelector(".about-dropdown a");
+
+        if (homeLink) {
+
+            homeLink.addEventListener("click", function () {
+
+                aboutMenu.classList.remove("open");
+
+                aboutToggle.setAttribute("aria-expanded", "false");
+
+            });
+
+        }
+
+    }
+
+
+    // =====================================
+    // REVEAL SECTIONS ON SCROLL
+    // =====================================
+
+    const revealElements = document.querySelectorAll(".reveal");
+
+    if ("IntersectionObserver" in window) {
+
+        const revealObserver = new IntersectionObserver(
+            function (entries, observer) {
+
+                entries.forEach(function (entry) {
+
+                    if (entry.isIntersecting) {
+
+                        entry.target.classList.add("is-visible");
+
+                        observer.unobserve(entry.target);
+
+                    }
+
+                });
+
+            },
+            {
+                threshold: 0.12
+            }
+        );
+
+        revealElements.forEach(function (element, index) {
+
+            element.style.transitionDelay = `${(index % 4) * 90}ms`;
+
+            revealObserver.observe(element);
+
+        });
+
+    } else {
+
+        revealElements.forEach(function (element) {
+
+            element.classList.add("is-visible");
+
+        });
+
+    }
+
+
+    // =====================================
+    // BACK TO TOP BUTTON
+    // =====================================
+
     function handleScroll() {
 
         if (toTop) {
+
             toTop.classList.toggle("visible", window.scrollY > 500);
+
         }
 
     }
@@ -77,6 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
     handleScroll();
 
     if (toTop) {
+
         toTop.addEventListener("click", function () {
 
             window.scrollTo({
@@ -85,10 +202,14 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
         });
+
     }
 
 
-    // 3D movement on team cards
+    // =====================================
+    // 3D MOVEMENT ON TEAM CARDS
+    // =====================================
+
     const canHover = window.matchMedia(
         "(hover: hover) and (pointer: fine)"
     ).matches;
@@ -104,9 +225,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 const bounds = card.getBoundingClientRect();
 
                 const mouseX = (event.clientX - bounds.left) / bounds.width - 0.5;
+
                 const mouseY = (event.clientY - bounds.top) / bounds.height - 0.5;
 
                 const rotateY = mouseX * 5;
+
                 const rotateX = mouseY * -5;
 
                 card.style.transform = `

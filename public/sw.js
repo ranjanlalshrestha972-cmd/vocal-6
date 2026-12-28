@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v6-shell-v2";
+const CACHE_VERSION = "v6-shell-v5";
 const PRECACHE_ASSETS = [
   "/",
   "/css/style.css",
@@ -8,9 +8,14 @@ const PRECACHE_ASSETS = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/v6-icon.svg",
+  "/icons/v6-logo.svg",
+  "/favicon.png",
+  "/favicon.ico",
   "/assets/players/player-1.webp",
   "/assets/players/player-2.webp",
-  "/assets/players/player-3.webp"
+  "/assets/players/player-3.webp",
+  "/public/icons/v6-icon.svg",
+  "/public/icons/icon-maskable-512.png"
 ];
 
 function isPrivateOrDynamic(url) {

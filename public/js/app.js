@@ -10,20 +10,26 @@ const statusLabel = s => ({ open: "REGISTRATION OPEN", closed: "REGISTRATION CLO
 
 function setPaymentQr(src) {
   const image = $("#paymentQr");
+  if (!image) return;
   const fallback = $("#qrFallback");
   image.style.display = "";
-  fallback.hidden = true;
+  if (fallback) fallback.hidden = true;
   image.src = src || DEFAULT_PAYMENT_QR;
 }
 
-$("#paymentQr").addEventListener("load", () => {
-  $("#paymentQr").style.display = "";
-  $("#qrFallback").hidden = true;
-});
-$("#paymentQr").addEventListener("error", () => {
-  $("#paymentQr").style.display = "none";
-  $("#qrFallback").hidden = false;
-});
+const paymentQr = $("#paymentQr");
+if (paymentQr) {
+  paymentQr.addEventListener("load", () => {
+    paymentQr.style.display = "";
+    const qrFallback = $("#qrFallback");
+    if (qrFallback) qrFallback.hidden = true;
+  });
+  paymentQr.addEventListener("error", () => {
+    paymentQr.style.display = "none";
+    const qrFallback = $("#qrFallback");
+    if (qrFallback) qrFallback.hidden = false;
+  });
+}
 
 async function api(url, options = {}) {
   const { timeoutMs = 15000, ...fetchOptions } = options;
@@ -53,6 +59,7 @@ function videoId(url) {
 }
 function renderTournaments() {
   const grid = $("#tournamentGrid");
+  if (!grid) return;
   if (!appData.tournaments.length) {
     grid.innerHTML = '<div class="loading-card">No public tournaments yet. Check back soon.</div>';
     return;
@@ -68,14 +75,19 @@ function renderTournaments() {
   $$("[data-register]").forEach(btn => btn.addEventListener("click", () => openRegistration(Number(btn.dataset.register))));
 }
 function renderSocial() {
+  const socialLinks = $("#socialLinks");
+  const gateLinks = $("#gateLinks");
+  if (!socialLinks && !gateLinks) return;
   const s = appData.settings;
   const links = [["INSTAGRAM", s.instagram_url], ["TIKTOK", s.tiktok_url], ["YOUTUBE", s.youtube_url]];
-  $("#socialLinks").innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
-  $("#gateLinks").innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+  if (socialLinks) socialLinks.innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
+  if (gateLinks) gateLinks.innerHTML = links.map(([name, url]) => `<a href="${safe(url)}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("");
 }
 function renderVideos() {
+  const videoGrid = $("#videoGrid");
+  if (!videoGrid) return;
   const items = appData.tournaments.filter(t => t.youtube_url);
-  $("#videoGrid").innerHTML = items.length ? items.map(t => {
+  videoGrid.innerHTML = items.length ? items.map(t => {
     const id = videoId(t.youtube_url);
     return id ? `<article class="video-card"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}" title="${safe(t.title)} stream" loading="lazy" allowfullscreen></iframe><h3>${safe(t.title)}</h3></article>` : "";
   }).join("") : '<div class="video-placeholder">No tournament broadcast has been published yet.</div>';
@@ -145,7 +157,8 @@ async function loadPublic({ timeoutMs = 6000, notify = true } = {}) {
     };
     // Stage 4: data received, content is about to be rendered.
     if (notify && preloader) preloader.setStage(90, "RENDERING ARENA");
-    $("#announcement").textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
+    const announcement = $("#announcement");
+    if (announcement) announcement.textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
     renderTournaments(); renderSocial(); renderVideos(); renderLeaderboard();
     setPaymentQr(appData.settings.payment_qr);
     if (notify && preloader) preloader.complete({ ok: true });
@@ -238,9 +251,11 @@ function openRegistration(id) {
   $("#formMessage").textContent = "";
   $("#registerDialog").showModal();
 }
-$("#socialConfirm").addEventListener("change", e => { $("#teamFields").disabled = !e.target.checked; });
+const socialConfirm = $("#socialConfirm");
+if (socialConfirm) socialConfirm.addEventListener("change", e => { const teamFields = $("#teamFields"); if (teamFields) teamFields.disabled = !e.target.checked; });
 
-$("#registrationForm").addEventListener("submit", async e => {
+const registrationForm = $("#registrationForm");
+if (registrationForm) registrationForm.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget;
   const message = $("#formMessage");
@@ -284,15 +299,25 @@ $("#registrationForm").addEventListener("submit", async e => {
     message.textContent = error.message;
   }
 });
-$("#copyCode").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("#successCode").textContent); $("#copyCode").textContent = "COPIED ✓"; }
-  catch { $("#copyCode").textContent = "SELECT THE CODE ABOVE"; }
+const copyCode = $("#copyCode");
+if (copyCode) copyCode.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#successCode").textContent); copyCode.textContent = "COPIED ✓"; }
+  catch { copyCode.textContent = "SELECT THE CODE ABOVE"; }
 });
 $$("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
-$("#leaderboardDialog").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
-$$("[data-close-success]").forEach(b => b.addEventListener("click", () => $("#successDialog").close()));
-$("#statusButton").addEventListener("click", () => { $("#statusResult").innerHTML = ""; $("#statusDialog").showModal(); });
-$("#statusForm").addEventListener("submit", async e => {
+const leaderboardDialog = $("#leaderboardDialog");
+if (leaderboardDialog) leaderboardDialog.addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$$("[data-close-success]").forEach(b => b.addEventListener("click", () => { const successDialog = $("#successDialog"); if (successDialog) successDialog.close(); }));
+function openStatusDialog() {
+  const statusResult = $("#statusResult");
+  if (statusResult) statusResult.innerHTML = "";
+  const statusDialog = $("#statusDialog");
+  if (statusDialog) statusDialog.showModal();
+}
+const statusButton = $("#statusButton");
+if (statusButton) statusButton.addEventListener("click", openStatusDialog);
+const statusForm = $("#statusForm");
+if (statusForm) statusForm.addEventListener("submit", async e => {
   e.preventDefault();
   const result = $("#statusResult");
   result.textContent = "Checking...";
@@ -301,10 +326,372 @@ $("#statusForm").addEventListener("submit", async e => {
     result.innerHTML = `<div class="status-result"><div class="status-line"><span>TOURNAMENT</span><b>${safe(d.tournament)}</b></div><div class="status-line"><span>TEAM</span><b>${safe(d.team_name)}</b></div><div class="status-line"><span>GAME</span><b>${safe(d.game)}</b></div><div class="status-line"><span>PAYMENT</span><b class="status-value">${safe(d.payment_status)}</b></div>${d.admin_note ? `<p>${safe(d.admin_note)}</p>` : ""}</div>`;
   } catch (error) { result.textContent = error.message; }
 });
+
+/** Animated About Us shortcut: spark travels to the V6 logo, then reveals the link. */
+function setupAboutShortcut() {
+  const trigger = $("#aboutShortcut");
+  const reveal = $("#aboutReveal");
+  const logo = $(".topbar .brand-mark");
+  if (!trigger || !reveal) return;
+
+  let animating = false;
+  let hideTimer = null;
+
+  const hideReveal = () => {
+    reveal.classList.remove("is-visible");
+    trigger.setAttribute("aria-expanded", "false");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!reveal.classList.contains("is-visible")) reveal.hidden = true;
+    }, 300);
+  };
+
+  const showReveal = () => {
+    clearTimeout(hideTimer);
+    reveal.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => reveal.classList.add("is-visible")));
+    trigger.setAttribute("aria-expanded", "true");
+  };
+
+  trigger.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (animating) return;
+    if (!reveal.hidden) { hideReveal(); return; }
+
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !logo) {
+      showReveal();
+      return;
+    }
+
+    const from = trigger.getBoundingClientRect();
+    const to = logo.getBoundingClientRect();
+    const startX = from.left + from.width / 2;
+    const startY = from.top + from.height / 2;
+    const dx = (to.left + to.width / 2) - startX;
+    const dy = (to.top + to.height / 2) - startY;
+
+    const spark = document.createElement("span");
+    spark.className = "v6-about-spark";
+    spark.style.left = `${startX}px`;
+    spark.style.top = `${startY}px`;
+    document.body.appendChild(spark);
+
+    const finish = () => {
+      spark.remove();
+      animating = false;
+      if (logo) {
+        logo.classList.remove("v6-logo-highlight");
+        void logo.offsetWidth;
+        logo.classList.add("v6-logo-highlight");
+      }
+      showReveal();
+    };
+
+    animating = true;
+    if (typeof spark.animate === "function") {
+      const anim = spark.animate([
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(.65)`, opacity: .9 }
+      ], { duration: 560, easing: "cubic-bezier(.22, .61, .36, 1)", fill: "forwards" });
+      Promise.resolve(anim.finished).then(finish, finish);
+    } else {
+      setTimeout(finish, 560);
+    }
+  });
+
+  reveal.addEventListener("click", event => event.stopPropagation());
+  document.addEventListener("click", event => {
+    if (!reveal.hidden && !reveal.contains(event.target) && !trigger.contains(event.target)) hideReveal();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !reveal.hidden) hideReveal();
+  });
+}
+
+/** Bottom nav active blue indicator + Status -> existing #how section. */
+function setupActiveNavigation() {
+
+  const bottomNav = $(".mobile-bottom-nav");
+
+  const bottomItems = bottomNav
+    ? $$("[data-nav]", bottomNav)
+    : [];
+
+  const allNavItems = $$("[data-nav]");
+
+  const indicator = $("#bottomNavIndicator");
+
+  const statusBtn = $("#bottomStatusBtn");
+
+  let lockUntil = 0;
+  let activeKey = "home";
+  let ticking = false;
+
+  const moveIndicator = (key) => {
+
+    if (!indicator || !bottomItems.length) return;
+
+    const index = bottomItems.findIndex(
+      item => item.dataset.nav === key
+    );
+
+    if (index < 0) return;
+
+    indicator.style.transform =
+      `translate3d(${index * 100}%, 0, 0)`;
+
+  };
+
+  const setActive = (key) => {
+
+    activeKey = key;
+
+    allNavItems.forEach(el => {
+
+      const isActive = el.dataset.nav === key;
+
+      el.classList.toggle("active", isActive);
+
+    });
+
+    moveIndicator(key);
+
+  };
+
+  const syncFromScroll = () => {
+
+    ticking = false;
+
+    if (Date.now() < lockUntil) return;
+
+    const offset = 130;
+
+    let best = "home";
+    let bestTop = -Infinity;
+
+    const sections = [
+      ["home", "#home"],
+      ["tournaments", "#tournaments"],
+      ["watch", "#watch"],
+      ["players", "#players"],
+      ["how", "#how"]
+    ];
+
+    sections.forEach(([key, selector]) => {
+
+      const el = $(selector);
+
+      if (!el) return;
+
+      const top = el.getBoundingClientRect().top - offset;
+
+      if (top <= 0 && top > bestTop) {
+
+        bestTop = top;
+        best = key;
+
+      }
+
+    });
+
+    if (
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 60
+    ) {
+
+      best = "how";
+
+    }
+
+    setActive(best);
+
+  };
+
+  const onScroll = () => {
+
+    if (ticking) return;
+
+    ticking = true;
+
+    requestAnimationFrame(syncFromScroll);
+
+  };
+
+  bottomItems.forEach(el => {
+
+    el.addEventListener("click", () => {
+
+      lockUntil = Date.now() + 900;
+
+      setActive(el.dataset.nav);
+
+    });
+
+  });
+
+  if (statusBtn) {
+
+    statusBtn.addEventListener("click", event => {
+
+      event.preventDefault();
+
+      const target = $("#how");
+
+      lockUntil = Date.now() + 900;
+
+      setActive("how");
+
+      if (target) {
+
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+      }
+
+    });
+
+  }
+
+  window.addEventListener("scroll", onScroll, {
+    passive: true
+  });
+
+  window.addEventListener("resize", () => {
+
+    moveIndicator(activeKey);
+
+  }, {
+    passive: true
+  });
+
+  setActive("home");
+
+  requestAnimationFrame(syncFromScroll);
+
+}
+
+const syncFromScroll = () => {
+  ticking = false;
+  if (Date.now() < lockUntil) return;
+  setActive(sectionFromPosition());
+};
+
+const onScroll = () => {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(syncFromScroll);
+};
+
+bottomItems.forEach(el => {
+  el.addEventListener("click", () => {
+    lockUntil = Date.now() + 900;
+    setActive(el.dataset.nav);
+  });
+});
+
+if (statusBtn) {
+  statusBtn.addEventListener("click", event => {
+    event.preventDefault();
+    const target = $("#how");
+    lockUntil = Date.now() + 900;
+    setActive("how");
+    if (history.pushState) history.pushState(null, "", "#how");
+    else location.hash = "how";
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("resize", () => moveIndicator(activeKey));
+window.addEventListener("hashchange", () => {
+  lockUntil = 0;
+  syncFromScroll();
+});
+setActive(location.hash ? (sectionFromPosition()) : "home");
+requestAnimationFrame(syncFromScroll);
+
+
+/** Download the currently configured payment QR image with a meaningful name. */
+function setupQrDownload() {
+  const btn = $("#downloadQrBtn");
+  const msg = $("#qrDownloadMessage");
+  const img = $("#paymentQr");
+  if (!btn || !msg || !img) return;
+
+  let feedbackTimer = null;
+  let busy = false;
+  const feedback = (text, isError) => {
+    msg.textContent = text;
+    msg.classList.toggle("is-error", !!isError);
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => { msg.textContent = ""; }, 4500);
+  };
+
+  const syncHref = () => {
+    const src = img.currentSrc || img.getAttribute("src");
+    if (src) btn.setAttribute("href", src);
+  };
+  img.addEventListener("load", syncHref);
+  img.addEventListener("error", syncHref);
+  syncHref();
+
+  btn.addEventListener("click", async event => {
+    event.preventDefault();
+    if (busy) return;
+    const src = img.currentSrc || img.getAttribute("src");
+    if (!src || img.style.display === "none") {
+      feedback("Payment QR is not available yet.", true);
+      return;
+    }
+    busy = true;
+    btn.classList.add("is-busy");
+    btn.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(src, { mode: "cors" });
+      if (!response.ok) throw new Error("QR fetch failed.");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) throw new Error("Not an image.");
+      const ext = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `Vocal6-Payment-QR.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+      feedback("QR code downloaded ✓");
+    } catch {
+      const link = document.createElement("a");
+      link.href = src;
+      link.download = "Vocal6-Payment-QR.png";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      feedback("Opened QR image — save it from the new tab.", false);
+    } finally {
+      busy = false;
+      btn.classList.remove("is-busy");
+      btn.removeAttribute("aria-busy");
+    }
+  });
+}
+
 function initApp() {
   try {
-    $("#menuButton").addEventListener("click", () => $("nav").classList.toggle("open"));
-    $("#year").textContent = new Date().getFullYear();
+    const drawerStatusBtn = $("#drawerStatusBtn");
+    if (drawerStatusBtn) drawerStatusBtn.addEventListener("click", openStatusDialog);
+    setupAboutShortcut();
+    setupActiveNavigation();
+    setupQrDownload();
+    const year = $("#year");
+    if (year) year.textContent = new Date().getFullYear();
     if (typeof IntersectionObserver !== "undefined") {
       const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } }), { threshold: .08 });
       $$(".reveal").forEach(el => observer.observe(el));

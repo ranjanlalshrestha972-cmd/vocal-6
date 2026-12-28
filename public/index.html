@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,19 +9,22 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Vocal 6">
-    <meta name="description" content="Join Vocal 6 Tournament for local esports events, team registration and match updates.">
+    <meta name="description"
+        content="Join Vocal 6 Tournament for local esports events, team registration and match updates.">
     <title>Vocal 6 Tournament | V6</title>
 
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="icon" type="image/svg+xml" href="/icons/v6-icon.svg">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png?v=2">
 
     <script src="/js/preloader-init.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
 
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
@@ -35,7 +39,7 @@
         <div class="preloader-core">
             <div class="preloader-logo-wrap">
                 <div class="preloader-ring"></div>
-                <span class="brand-mark preloader-mark" aria-hidden="true">V6</span>
+                <img class="brand-mark preloader-mark" src="/icons/v6-logo.svg" alt="" aria-hidden="true">
             </div>
             <div class="preloader-brand">
                 <span class="preloader-title">VOCAL 6</span>
@@ -55,7 +59,7 @@
 
     <header class="topbar">
         <a class="brand" href="/" aria-label="Vocal 6 Tournament home">
-            <span class="brand-mark">V6</span>
+            <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
             <span>
                 VOCAL 6
                 <small>TOURNAMENT SERIES</small>
@@ -67,17 +71,18 @@
             <a href="#tournaments" data-nav="tournaments">Tournaments</a>
             <a href="#players" data-nav="players">Leaderboard</a>
             <a href="#watch" data-nav="watch">Watch</a>
-            <a href="vocal6-about-us/about.html">About us</a>
             <a href="#community" data-nav="community">Contact</a>
             <a class="nav-admin" href="/control-room">Admin ↗</a>
         </nav>
 
-        <button class="menu-button" id="menuButton" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <line x1="3" y1="12" x2="21" y2="12"></line>
-                <line x1="3" y1="18" x2="15" y2="18"></line>
-            </svg>
+        <a class="about-us-reveal" id="aboutReveal" href="/vocal6-about-us/about.html" hidden>
+            About Us <span aria-hidden="true">↗</span>
+        </a>
+
+        <button class="about-shortcut" id="aboutShortcut" type="button" aria-label="Reveal About Us shortcut"
+            aria-expanded="false" aria-controls="aboutReveal">
+            <span class="about-shortcut-orbit" aria-hidden="true"></span>
+            <img class="about-shortcut-label" src="/icons/v6-logo.svg" alt="" aria-hidden="true">
         </button>
     </header>
 
@@ -86,14 +91,15 @@
     <aside id="mobileNav" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
         <div class="mobile-drawer-head">
             <a class="brand" href="#home">
-                <span class="brand-mark">V6</span>
+                <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
                 <span>
                     VOCAL 6
                     <small>TOURNAMENT SERIES</small>
                 </span>
             </a>
             <button id="drawerClose" class="drawer-close" type="button" aria-label="Close menu">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+                    stroke-linecap="round" aria-hidden="true">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -103,31 +109,53 @@
         <div class="mobile-drawer-label">NAVIGATION</div>
         <nav class="mobile-drawer-links">
             <a class="active" href="#home" data-nav="home">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5L12 3l9 7.5"></path>
+                    <path d="M5 10v10h14V10"></path>
+                </svg>
                 <span>Home</span>
             </a>
             <a href="#tournaments" data-nav="tournaments">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"></path><path d="M6 5h12v6a6 6 0 0 1-12 0V5z"></path><path d="M12 17v4"></path><path d="M8 21h8"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path>
+                    <path d="M18 9h2a2 2 0 0 0 2-2V5h-4"></path>
+                    <path d="M6 5h12v6a6 6 0 0 1-12 0V5z"></path>
+                    <path d="M12 17v4"></path>
+                    <path d="M8 21h8"></path>
+                </svg>
                 <span>Tournaments</span>
             </a>
             <a href="#players" data-nav="players">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="12" width="5" height="9" rx="1"></rect><rect x="9.5" y="4" width="5" height="17" rx="1"></rect><rect x="16" y="8" width="5" height="13" rx="1"></rect></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="12" width="5" height="9" rx="1"></rect>
+                    <rect x="9.5" y="4" width="5" height="17" rx="1"></rect>
+                    <rect x="16" y="8" width="5" height="13" rx="1"></rect>
+                </svg>
                 <span>Leaderboard</span>
             </a>
             <a href="#watch" data-nav="watch">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
                 <span>Watch Matches</span>
             </a>
-            <a href="vocal6-about-us/about.html">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span>About Us</span>
-            </a>
             <a href="#community" data-nav="community">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
                 <span>Contact &amp; Socials</span>
             </a>
             <button type="button" class="drawer-action-link" id="drawerStatusBtn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
                 <span>Check My Registration</span>
             </button>
         </nav>
@@ -135,7 +163,10 @@
         <div class="mobile-drawer-footer">
             <div class="mobile-drawer-label">STAFF ACCESS</div>
             <a class="drawer-admin-link" href="/control-room">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
                 <span>Admin Control Room</span>
                 <b aria-hidden="true">↗</b>
             </a>
@@ -414,7 +445,7 @@
     <!-- Footer -->
     <footer class="footer wrap">
         <a class="brand" href="#home">
-            <span class="brand-mark">V6</span>
+            <img class="brand-mark" src="/icons/v6-logo.svg" alt="V6">
             <span>
                 VOCAL 6
                 <small>TOURNAMENT SERIES</small>
@@ -477,7 +508,8 @@
 
                         <div class="field">
                             <label for="managerPhone">PHONE NUMBER *</label>
-                            <input id="managerPhone" name="managerPhone" required maxlength="24" placeholder="+977 98XXXXXXXX">
+                            <input id="managerPhone" name="managerPhone" required maxlength="24"
+                                placeholder="+977 98XXXXXXXX">
                         </div>
                     </div>
 
@@ -502,9 +534,14 @@
                             <p>Scan the QR code and keep your transaction reference ready.</p>
 
                             <div class="qr-frame">
-                                <img id="paymentQr" src="/Screenshot%202026-12-13%20203948.png" alt="Vocal 6 payment QR code">
+                                <img id="paymentQr" src="/Screenshot%202026-12-13%20203948.png"
+                                    alt="Vocal 6 payment QR code">
                                 <span id="qrFallback" hidden>PAYMENT QR<br>NOT UPLOADED</span>
                             </div>
+                            <a class="qr-download-btn" id="downloadQrBtn" href="/Screenshot%202026-12-13%20203948.png"
+                                download="Vocal6-Payment-QR.png" role="button">⬇ Download QR</a>
+                            <span class="qr-download-message" id="qrDownloadMessage" role="status"
+                                aria-live="polite"></span>
                         </div>
 
                         <div class="payment-meta">
@@ -512,10 +549,12 @@
                             <strong id="feeAmount">NPR 0</strong>
 
                             <label for="transactionRef">TRANSACTION REFERENCE *</label>
-                            <input id="transactionRef" name="transactionRef" required maxlength="80" placeholder="Enter your transaction ID">
+                            <input id="transactionRef" name="transactionRef" required maxlength="80"
+                                placeholder="Enter your transaction ID">
 
                             <label for="paymentScreenshot">PAYMENT SCREENSHOT (JPG / PNG / WEBP)</label>
-                            <input id="paymentScreenshot" name="paymentScreenshot" type="file" accept="image/png,image/jpeg,image/webp">
+                            <input id="paymentScreenshot" name="paymentScreenshot" type="file"
+                                accept="image/png,image/jpeg,image/webp">
 
                             <small>
                                 Optional. Maximum file size: 3 MB. The V6 team will review submitted payments.
@@ -611,27 +650,52 @@
 
     <!-- Mobile App Bottom Navigation -->
     <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+        <span class="bottom-nav-indicator" id="bottomNavIndicator" aria-hidden="true"></span>
         <a class="active" href="#home" data-nav="home">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 10v10h14V10"></path>
+            </svg>
             <span>Home</span>
         </a>
         <a href="#tournaments" data-nav="tournaments">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"></path><path d="M6 5h12v6a6 6 0 0 1-12 0V5z"></path><path d="M12 17v4"></path><path d="M8 21h8"></path></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4a2 2 0 0 1-2-2V5h4"></path>
+                <path d="M18 9h2a2 2 0 0 0 2-2V5h-4"></path>
+                <path d="M6 5h12v6a6 6 0 0 1-12 0V5z"></path>
+                <path d="M12 17v4"></path>
+                <path d="M8 21h8"></path>
+            </svg>
             <span>Events</span>
         </a>
         <a href="#players" data-nav="players">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="12" width="5" height="9" rx="1"></rect><rect x="9.5" y="4" width="5" height="17" rx="1"></rect><rect x="16" y="8" width="5" height="13" rx="1"></rect></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="12" width="5" height="9" rx="1"></rect>
+                <rect x="9.5" y="4" width="5" height="17" rx="1"></rect>
+                <rect x="16" y="8" width="5" height="13" rx="1"></rect>
+            </svg>
             <span>Board</span>
         </a>
         <a href="#watch" data-nav="watch">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
             <span>Watch</span>
         </a>
-        <button type="button" id="bottomStatusBtn">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <button type="button" id="bottomStatusBtn" data-nav="how" aria-label="How it works and registration status">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
             <span>Status</span>
         </button>
     </nav>
 
 </body>
+
 </html>
