@@ -29,6 +29,80 @@ function setupExternalLinks() {
   });
 }
 
+function setupPwaInstall() {
+  const button = $("#downloadAppBtn");
+  if (!button) return;
+
+  let deferredPrompt = null;
+
+  const isStandalone = () =>
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  const hideButton = () => {
+    button.hidden = true;
+    button.setAttribute("aria-hidden", "true");
+  };
+
+  const showButton = () => {
+    button.hidden = false;
+    button.removeAttribute("aria-hidden");
+  };
+
+  const showInstallInstructions = () => {
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    const message = isIos
+      ? "To install Vocal 6, tap Share in Safari, then choose “Add to Home Screen”."
+      : "This browser cannot show the automatic install prompt. Open your browser menu and choose “Install app” or “Add to Home screen”.";
+    window.alert(message);
+  };
+
+  if (isStandalone()) {
+    hideButton();
+  } else {
+    showButton();
+  }
+
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredPrompt = event;
+    showButton();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    hideButton();
+  });
+
+  button.addEventListener("click", async event => {
+    event.preventDefault();
+    if (isStandalone()) {
+      hideButton();
+      return;
+    }
+
+    if (!deferredPrompt) {
+      showInstallInstructions();
+      return;
+    }
+
+    const promptEvent = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      await promptEvent.prompt();
+      await Promise.resolve(promptEvent.userChoice).catch(() => null);
+    } catch {
+      showInstallInstructions();
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Installation can still be explained manually on unsupported browsers.
+    });
+  }
+}
+
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 let appData = { tournaments: [], leaderboard: [], settings: {} };
@@ -738,6 +812,7 @@ function initApp() {
     setupActiveNavigation();
     setupQrDownload();
     setupExternalLinks();
+    setupPwaInstall();
     setupRegistrationNotificationGate();
     const year = $("#year");
     if (year) year.textContent = new Date().getFullYear();
