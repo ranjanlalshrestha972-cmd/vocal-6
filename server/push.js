@@ -1,8 +1,4 @@
-import { createRequire } from "node:module";
-import crypto from "node:crypto";
-
-const require = createRequire(import.meta.url);
-const webpush = require("web-push");
+import * as webpush from "web-push";
 
 const CATEGORY_KEYS = [
   "newTournaments",
@@ -17,11 +13,22 @@ export function createPushService({ pool, origin }) {
   const publicKey = String(process.env.VAPID_PUBLIC_KEY || "").trim();
   const privateKey = String(process.env.VAPID_PRIVATE_KEY || "").trim();
   const subject = String(process.env.VAPID_SUBJECT || "mailto:admin@vocal6.vercel.app").trim();
-  const configured = Boolean(publicKey && privateKey);
 
-  if (configured) {
-    webpush.setVapidDetails(subject, publicKey, privateKey);
+  let configured = false;
+
+  if (publicKey && privateKey) {
+    try {
+      webpush.setVapidDetails(subject, publicKey, privateKey);
+      configured = true;
+    } catch (error) {
+      console.error(
+        "Push notification configuration failed:",
+        error?.message || "Invalid VAPID configuration"
+      );
+      configured = false;
+    }
   }
+
 
   function siteOrigin() {
     return String(origin || process.env.SITE_ORIGIN || "https://vocal6.vercel.app").replace(/\/$/, "");
