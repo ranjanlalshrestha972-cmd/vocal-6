@@ -198,9 +198,23 @@ function renderVideos() {
   }).join("") : '<div class="video-placeholder">No tournament broadcast has been published yet.</div>';
 }
 const RANK_TITLES = { 1: "1ST PLACE", 2: "2ND PLACE", 3: "3RD PLACE" };
+const SUPABASE_STORAGE_ORIGIN = "https://qwrklmrgqhtldenqeuvd.supabase.co";
 const safeLeaderboardSrc = value => {
   const v = String(value ?? "");
-  return v.startsWith("/uploads/leaderboard/") ? v : "";
+  if (v.startsWith("/uploads/leaderboard/")) return v;
+  try {
+    const url = new URL(v);
+    if (
+      url.protocol === "https:" &&
+      url.origin === SUPABASE_STORAGE_ORIGIN &&
+      url.pathname.startsWith("/storage/v1/object/public/vocal6-uploads/leaderboard/") &&
+      !url.username &&
+      !url.password
+    ) {
+      return url.toString();
+    }
+  } catch {}
+  return "";
 };
 function renderLeaderboard() {
   const grid = $("#leaderboardGrid");
@@ -248,7 +262,18 @@ function renderLeaderboard() {
     $("#leaderboardDialog").showModal();
   }));
 }
-async function loadPublic({ timeoutMs = 6000, notify = true } = {}) {
+let publicLoadPromise = null;
+let publicLoadFailures = 0;
+
+function loadPublic(options = {}) {
+  if (publicLoadPromise) return publicLoadPromise;
+  publicLoadPromise = loadPublicOnce(options).finally(() => {
+    publicLoadPromise = null;
+  });
+  return publicLoadPromise;
+}
+
+async function loadPublicOnce({ timeoutMs = 6000, notify = true } = {}) {
   const preloader = window.V6Preloader;
   try {
     // Stage 3: the public data request is actually in flight.
@@ -266,15 +291,29 @@ async function loadPublic({ timeoutMs = 6000, notify = true } = {}) {
     if (announcement) announcement.textContent = appData.settings.announcement || "Welcome to Vocal 6 Tournament.";
     renderTournaments(); renderSocial(); renderVideos(); renderLeaderboard();
     setPaymentQr(appData.settings.payment_qr);
+    publicLoadFailures = 0;
     if (notify && preloader) preloader.complete({ ok: true });
     return { ok: true };
   } catch (error) {
+    publicLoadFailures++;
     const message = (error && error.message) || "Unable to load live V6 data.";
     const grid = $("#tournamentGrid");
     if (grid) {
       grid.innerHTML = `<div class="loading-card">${safe(message)} <button type="button" class="v6-inline-retry" id="v6InlineRetry">Retry</button></div>`;
       const retry = $("#v6InlineRetry");
-      if (retry) retry.addEventListener("click", () => loadPublic({ timeoutMs: 10000 }));
+      if (retry) {
+        const delay = Math.min(1000 * (2 ** Math.min(publicLoadFailures - 1, 3)), 8000);
+        retry.disabled = true;
+        retry.textContent = `Retry in ${Math.ceil(delay / 1000)}s`;
+        setTimeout(() => {
+          if (!retry.isConnected) return;
+          retry.disabled = false;
+          retry.textContent = "Retry";
+        }, delay);
+        retry.addEventListener("click", () => {
+          if (!retry.disabled) loadPublic({ timeoutMs: 10000 });
+        });
+      }
     }
     if (notify && preloader) {
       preloader.complete({
@@ -425,6 +464,7 @@ function setupRegistrationNotificationGate() {
 }
 
 const registrationForm = $("#registrationForm");
+let registrationSubmitting = false;
 if (registrationForm) registrationForm.addEventListener("submit", async e => {
   e.preventDefault();
   const form = e.currentTarget;
@@ -469,6 +509,10 @@ if (registrationForm) registrationForm.addEventListener("submit", async e => {
   message.className = "form-message";
   data.set("socialConfirmed", $("#socialConfirm").checked ? "true" : "false");
   data.set("players", JSON.stringify(players));
+  if (registrationSubmitting) return;
+  registrationSubmitting = true;
+  const submitButton = form.querySelector("button[type='submit']");
+  if (submitButton) submitButton.disabled = true;
   try {
     const result = await api("/api/register", { method: "POST", body: data });
     $("#registerDialog").close();
@@ -488,6 +532,9 @@ if (registrationForm) registrationForm.addEventListener("submit", async e => {
     if (error.code === "SUBSCRIPTION_REQUIRED") {
       showRegNotifyGate(error.message);
     }
+  } finally {
+    registrationSubmitting = false;
+    if (submitButton) submitButton.disabled = false;
   }
 });
 const copyCode = $("#copyCode");

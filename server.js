@@ -36,7 +36,12 @@ for (const key of requiredEnv) {
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  max: 5
+  // Vercel may run several function instances at once. Keep the total
+  // number of connections per instance low for Supabase's session pool.
+  max: isProduction ? 1 : 5,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 5000,
+  maxUses: 500
 });
 
 const supabase = createClient(
@@ -106,6 +111,33 @@ function ensurePushSchema() {
 }
 
 const BUCKET = "vocal6-uploads";
+const TRANSIENT_DATABASE_CODES = new Set([
+  "53300", // too_many_connections
+  "57P03", // cannot_connect_now
+  "08000",
+  "08001",
+  "08003",
+  "08004",
+  "08006",
+  "08007",
+  "08P01",
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "EPIPE",
+  "EMAXCONNSESSION"
+]);
+
+function isTransientDatabaseError(error) {
+  const code = String(error?.code || "").toUpperCase();
+  const message = String(error?.message || "").toLowerCase();
+  return TRANSIENT_DATABASE_CODES.has(code) ||
+    message.includes("max clients reached") ||
+    message.includes("too many connections") ||
+    message.includes("timeout exceeded while trying to connect") ||
+    message.includes("timeout exceeded when trying to connect") ||
+    message.includes("connection terminated unexpectedly");
+}
 
 const PgStore = connectPgSimple(session);
 
@@ -339,6 +371,14 @@ async function publicTournament(row) {
   };
 }
 
+function publicTournamentWithCount(row) {
+  return {
+    ...row,
+    player_slots: normalizePlayerSlots(row.player_slots_json, row.game),
+    registration_count: Number(row.registration_count || 0)
+  };
+}
+
 async function initializeDatabase() {
   // Check that the application's tables exist.
   await pool.query(`
@@ -469,21 +509,42 @@ async function initializeDatabase() {
 // PUBLIC API
 app.get("/api/public", async (_req, res) => {
   const result = await pool.query(
-    "SELECT * FROM v6.tournaments WHERE status != 'draft' ORDER BY created_at DESC"
+    `WITH tournament_rows AS (
+       SELECT t.*, COUNT(r.id)::int AS registration_count
+       FROM v6.tournaments t
+       LEFT JOIN v6.registrations r ON r.tournament_id=t.id
+       WHERE t.status != 'draft'
+       GROUP BY t.id
+     ),
+     leaderboard_rows AS (
+       SELECT rank,name,points,image_path,updated_at
+       FROM v6.leaderboard_slots
+       ORDER BY rank ASC
+     )
+     SELECT
+       COALESCE(
+         (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC)
+          FROM tournament_rows t),
+         '[]'::jsonb
+       ) AS tournaments,
+       COALESCE(
+         (SELECT jsonb_agg(to_jsonb(l) ORDER BY l.rank)
+          FROM leaderboard_rows l),
+         '[]'::jsonb
+       ) AS leaderboard,
+       COALESCE(
+         (SELECT jsonb_object_agg(s.key, s.value) FROM v6.settings s),
+         '{}'::jsonb
+       ) AS settings`
   );
 
-  const tournaments = await Promise.all(
-    result.rows.map(publicTournament)
-  );
-
-  const leaderboard = await pool.query(
-    "SELECT rank,name,points,image_path,updated_at FROM v6.leaderboard_slots ORDER BY rank ASC"
-  );
+  const row = result.rows[0] || {};
+  const tournaments = (row.tournaments || []).map(publicTournamentWithCount);
 
   res.json({
     tournaments,
-    leaderboard: leaderboard.rows,
-    settings: await getSettings()
+    leaderboard: row.leaderboard || [],
+    settings: row.settings || {}
   });
 });
 
@@ -577,10 +638,17 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
     players.push({ label: slot.label, name, ign, uid });
   }
 
-  const client = await pool.connect();
+  let client = null;
   let screenshot = "";
 
   try {
+    // Upload before opening the database transaction so Storage latency does
+    // not hold a PostgreSQL client while the file is being transferred.
+    if (req.file) {
+      screenshot = await uploadImage(req.file, "payments");
+    }
+
+    client = await pool.connect();
     await client.query("BEGIN");
 
     const lockedTournament = await client.query(
@@ -590,6 +658,7 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
 
     if (!lockedTournament.rowCount) {
       await client.query("ROLLBACK");
+      if (screenshot) await removeUploadedImage(screenshot);
       return res.status(400).json({
         error: "This tournament is not accepting registrations."
       });
@@ -604,13 +673,10 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
 
     if (maxTeams > 0 && count.rows[0].n >= maxTeams) {
       await client.query("ROLLBACK");
+      if (screenshot) await removeUploadedImage(screenshot);
       return res.status(400).json({
         error: "This tournament has reached its team limit."
       });
-    }
-
-    if (req.file) {
-      screenshot = await uploadImage(req.file, "payments");
     }
 
     const code = `V6-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
@@ -659,7 +725,13 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
       id: result.rows[0].id
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // The connection may already be unavailable; release it in finally.
+      }
+    }
 
     if (screenshot) await removeUploadedImage(screenshot);
 
@@ -671,7 +743,7 @@ app.post("/api/register", upload.single("paymentScreenshot"), async (req, res) =
 
     throw error;
   } finally {
-    client.release();
+    if (client) client.release();
   }
 });
 
@@ -1333,6 +1405,13 @@ app.patch("/api/admin/settings", requireAdmin, async (req, res) => {
 // ERROR HANDLER
 app.use((err, _req, res, _next) => {
   console.error(err);
+
+  if (isTransientDatabaseError(err)) {
+    return res.status(503).json({
+      error: "Vocal 6 services are temporarily busy. Please retry in a moment.",
+      retryable: true
+    });
+  }
 
   if (err instanceof multer.MulterError) {
     const message = err.code === "LIMIT_FILE_SIZE"

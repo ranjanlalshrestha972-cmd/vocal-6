@@ -319,9 +319,23 @@ function renderTournaments() {
   }));
 }
 const RANK_LABELS = { 1: "1ST PLACE", 2: "2ND PLACE", 3: "3RD PLACE" };
+const SUPABASE_STORAGE_ORIGIN = "https://qwrklmrgqhtldenqeuvd.supabase.co";
 const safeImagePath = value => {
   const v = String(value ?? "");
-  return v.startsWith("/uploads/leaderboard/") ? v : "";
+  if (v.startsWith("/uploads/leaderboard/")) return v;
+  try {
+    const url = new URL(v);
+    if (
+      url.protocol === "https:" &&
+      url.origin === SUPABASE_STORAGE_ORIGIN &&
+      url.pathname.startsWith("/storage/v1/object/public/vocal6-uploads/leaderboard/") &&
+      !url.username &&
+      !url.password
+    ) {
+      return url.toString();
+    }
+  } catch {}
+  return "";
 };
 function renderLeaderboard() {
   const slots = dashboardData.leaderboard || [];
@@ -435,7 +449,7 @@ function renderLeaderboard() {
     try { adjustments = JSON.parse(form.elements.adjustments.value || "{}"); } catch {}
     const source = newFile
       ? URL.createObjectURL(newFile)
-      : (slot.image_original_path || slot.image_path || "");
+      : (safeImagePath(slot.image_original_path) || safeImagePath(slot.image_path));
     if (!source) {
       showMessage("#leaderboardMessage", "Choose a photo first, or save an existing one before adjusting.");
       return;
